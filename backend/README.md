@@ -2,9 +2,28 @@
 
 API REST FastAPI pour le MVP TrustFund (Dev3pack Global Solana Hackathon 2026).
 
-## Phase 1
+## Phases
 
-Socle uniquement : application démarrable, `/health`, Swagger, configuration. Aucune route métier, pas de Supabase ni de Solana.
+- Phase 1 : socle FastAPI (`/health`, Swagger, configuration).
+- Phase 2 : schéma PostgreSQL, RLS, buckets Storage privés, client Supabase serveur. Pas encore de routes métier ni d’auth JWT.
+
+## Supabase (phase 2)
+
+1. Créer un projet sur [Supabase](https://supabase.com) (Auth activé).
+2. Copier URL, `anon` key, `service_role` key et JWT secret dans `backend/.env`.
+3. Appliquer les fichiers de `supabase/migrations/` **dans l’ordre du nom**, via l’éditeur SQL du dashboard ou :
+
+   ```bash
+   supabase db push
+   ```
+
+   si la CLI est liée au projet.
+
+4. Vérifier que les buckets `proofs` et `audio` existent et sont **privés**.
+
+La clé `SUPABASE_SERVICE_ROLE_KEY` contourne le RLS. Elle ne doit jamais partir dans le frontend, les logs ou le dépôt. Les politiques RLS protègent un accès direct client ; l’API devra quand même contrôler les permissions (phase 3).
+
+Le rôle `admin` ne peut pas être choisi à l’inscription (trigger `handle_new_user`). Utiliser plus tard `scripts/init_admin.py`.
 
 ## Installation locale
 
@@ -41,4 +60,11 @@ pytest -q
 
 ## Structure
 
-Voir `BACKEND_SPEC.md`. Les modules `api/v1/endpoints`, services, auth et clients externes sont ajoutés aux phases suivantes.
+Voir `BACKEND_SPEC.md`. Auth JWT, projets et preuves arrivent aux phases suivantes.
+
+Les tests marqués `integration` appellent un projet Supabase réel et sont ignorés si les variables d’environnement manquent :
+
+```bash
+pytest -q
+pytest -q -m integration
+```

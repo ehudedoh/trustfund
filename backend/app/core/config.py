@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
     supabase_jwt_secret: str = ""
+    proofs_bucket: str = "proofs"
+    audio_bucket: str = "audio"
 
     solana_rpc_url: str = "https://api.devnet.solana.com"
     solana_network: str = "devnet"
