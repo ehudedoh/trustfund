@@ -1,0 +1,179 @@
+@import './tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    margin: 0;
+    min-height: 100%;
+  }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: #f4f0fa;
+    color: #111827;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  p {
+    margin: 0;
+  }
+}
+
+/* Page et cadre d'un écran (393 px de large comme dans Figma) */
+.tf-page {
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  background: #f4f0fa;
+}
+.tf-cadre {
+  position: relative;
+  width: 393px;
+  overflow: hidden;
+}
+.tf-cadre > * {
+  height: 100%;
+}
+
+/* Barre d'état iOS et indicateur d'accueil : dessinés dans Figma pour la maquette.
+   Dans l'application, le téléphone affiche les siens : on garde l'espace (zones sûres), sans les dessiner. */
+html:not(.tf-maquette) .tf-statusbar {
+  height: max(env(safe-area-inset-top, 0px), 20px) !important;
+}
+html:not(.tf-maquette) .tf-statusbar > * {
+  display: none;
+}
+html:not(.tf-maquette) .tf-homeind {
+  height: max(env(safe-area-inset-bottom, 0px), 8px) !important;
+}
+html:not(.tf-maquette) .tf-homeind > * {
+  display: none;
+}
+
+/* Animation « pulse » demandée dans la maquette B-08 (opacité 100 % → 40 % → 100 %, 1,2 s, ease-in-out) */
+[data-anim='pulse'] {
+  animation: tf-pulse 1.2s ease-in-out infinite;
+}
+@keyframes tf-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+[role='button']:focus-visible {
+  outline: 2px solid #6d28d9;
+  outline-offset: 2px;
+}
+
+/* Interligne « Auto » de Figma : hauteur = taille × métriques de la police, arrondie au pixel comme dans Figma.
+   Inter : 1,2102 · Outfit : 1,26 */
+.lh-auto,
+.lh-auto :not([class*='leading-']) {
+  line-height: 1.2102;
+  line-height: round(nearest, 1.2102em, 1px);
+}
+.font-logo.lh-auto,
+.font-logo .lh-auto,
+.lh-auto .font-logo:not([class*='leading-']),
+.font-logo.lh-auto :not([class*='leading-']),
+.font-logo .lh-auto :not([class*='leading-']) {
+  line-height: 1.26;
+  line-height: round(nearest, 1.26em, 1px);
+}
+
+/* Champ de saisie réel posé à la place d'un texte Figma : aucun style visuel propre. */
+.tf-input {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  box-shadow: none;
+}
+.tf-input::placeholder { color: var(--color\/text-muted, #4b5563); opacity: 0.6; }
+[data-erreur], [data-erreur] * { color: var(--tf-danger, #b91c1c) !important; }
+/* Saisie invisible du code SMS, posée sur les 6 cases Figma. */
+.tf-code-saisie { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; z-index: 1; font-size: 16px; }
+textarea.tf-input { resize: none; overflow: hidden; display: block; }
+
+/* ---- Champs de formulaire bien visibles (demande de Michel, 27/11) ---- */
+/* Boîte de champ Figma qui contient une saisie : fond blanc, bordure nette, anneau violet au focus, rouge en erreur. */
+div:has(> .tf-input:only-child) {
+  background: #ffffff !important;
+  border: 1.5px solid #d6cdea !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+div:has(> .tf-input:only-child:focus) {
+  border-color: #6d28d9 !important;
+  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.15) !important;
+}
+[data-erreur] ~ div:has(> .tf-input:only-child) {
+  border-color: var(--tf-danger, #b91c1c) !important;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.12) !important;
+}
+/* Saisie posée dans une carte (Mes informations, motif de refus…) : le champ se dessine lui-même. */
+.tf-input:not(:only-child) {
+  background: #ffffff;
+  border: 1.5px solid #d6cdea;
+  border-radius: 10px;
+  padding: 6px 10px;
+  width: 100%;
+}
+.tf-input:not(:only-child):focus {
+  border-color: #6d28d9;
+  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.15);
+}
+[data-erreur] ~ .tf-input:not(:only-child) { border-color: var(--tf-danger, #b91c1c); }
+/* Montant de tranche dans un titre : souligné violet. */
+p > .tf-input { border: 0; border-bottom: 1.5px solid #6d28d9; border-radius: 0; padding: 0; }
+.tf-input::placeholder { color: #9ca3af !important; opacity: 1 !important; }
+
+/* Indicateur de chargement des boutons d'action (demande de Michel) : pas de décalage, bouton inactif pendant l'action. */
+.tf-cadre [data-chargement] {
+  position: relative;
+  pointer-events: none;
+  opacity: 0.9;
+}
+.tf-cadre [data-chargement]::after {
+  content: '';
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  animation: tf-tourne 0.7s linear infinite;
+}
+.tf-cadre [data-chargement='clair']::after {
+  border-color: rgba(109, 40, 217, 0.25);
+  border-top-color: #6d28d9;
+}
+@keyframes tf-tourne {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Retour visuel au toucher des onglets de la barre du bas */
+.tf-cadre [data-name^='Tab · ']:active {
+  opacity: 0.75;
+}

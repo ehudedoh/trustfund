@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Illustration coffre">
+<rect width="44" height="44" rx="11" fill="#804DE5"/>
+<g id="Coffre">
+<rect x="11.6875" y="13.0625" width="20.625" height="17.875" rx="4.125" stroke="#6D28D9" stroke-width="1.71875"/>
+</g>
+<circle id="Molette" cx="19.9375" cy="22" r="2.57812" stroke-width="1.71875" stroke="#6D28D9"/>
+<circle id="Axe" cx="19.9375" cy="22" r="1.03125" fill="#6D28D9"/>
+<rect id="Poign&#195;&#169;e" x="27.5" y="19.25" width="1.71875" height="5.5" rx="0.859375" fill="#6D28D9"/>
+</g>
+</svg>
