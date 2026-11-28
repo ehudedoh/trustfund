@@ -19,6 +19,8 @@ _SUPABASE_PATCH_TARGETS = (
     "app.services.supplier_service.get_supabase_service",
     "app.services.tranche_service.get_supabase_service",
     "app.services.audit_service.get_supabase_service",
+    "app.services.proof_service.get_supabase_service",
+    "app.services.lia_service.get_supabase_service",
 )
 
 
@@ -102,6 +104,29 @@ class FakeTable:
         return SimpleNamespace(data=[])
 
 
+class FakeStorageBucket:
+    def __init__(self, objects: dict[str, bytes], bucket: str) -> None:
+        self.objects = objects
+        self.bucket = bucket
+
+    def upload(self, path: str, data: bytes, file_options=None):
+        self.objects[f"{self.bucket}/{path}"] = data
+        return {"path": path}
+
+    def remove(self, paths: list[str]):
+        for path in paths:
+            self.objects.pop(f"{self.bucket}/{path}", None)
+        return {"removed": paths}
+
+
+class FakeStorage:
+    def __init__(self) -> None:
+        self.objects: dict[str, bytes] = {}
+
+    def from_(self, bucket: str) -> FakeStorageBucket:
+        return FakeStorageBucket(self.objects, bucket)
+
+
 class FakeSupabase:
     def __init__(
         self,
@@ -120,8 +145,10 @@ class FakeSupabase:
             "project_suppliers",
             "tranches",
             "audit_logs",
+            "proofs",
         ):
             self.tables.setdefault(name, [])
+        self.storage = FakeStorage()
 
     def table(self, name: str) -> FakeTable:
         return FakeTable(self.tables, name)

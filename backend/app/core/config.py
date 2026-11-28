@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     supabase_jwt_audience: str = "authenticated"
     proofs_bucket: str = "proofs"
     audio_bucket: str = "audio"
+    proof_max_bytes: int = 10 * 1024 * 1024
+    proof_allowed_mime: str = "image/jpeg,image/png,image/webp"
 
     solana_rpc_url: str = "https://api.devnet.solana.com"
     solana_network: str = "devnet"

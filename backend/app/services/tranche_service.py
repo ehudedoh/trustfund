@@ -37,7 +37,7 @@ def list_tranches(project_id: UUID, user: CurrentUser) -> list[TrancheOut]:
     return items
 
 
-def get_tranche(tranche_id: UUID, user: CurrentUser) -> TrancheOut:
+def get_tranche_by_id(tranche_id: UUID) -> TrancheOut:
     result = (
         get_supabase_service()
         .table("tranches")
@@ -49,7 +49,11 @@ def get_tranche(tranche_id: UUID, user: CurrentUser) -> TrancheOut:
     rows = result.data or []
     if not rows:
         raise AppError(code="NOT_FOUND", message="Tranche introuvable.", status_code=404)
-    tranche = _row(rows[0])
+    return _row(rows[0])
+
+
+def get_tranche(tranche_id: UUID, user: CurrentUser) -> TrancheOut:
+    tranche = get_tranche_by_id(tranche_id)
     get_visible_project(tranche.project_id, user)
     return tranche
 
