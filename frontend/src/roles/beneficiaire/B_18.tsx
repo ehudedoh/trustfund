@@ -2,7 +2,6 @@
 import { useState, type FormEvent } from 'react';
 import imgIcBell from '../../assets/figma/ic-bell-63f39822.svg';
 import imgIcFolder from '../../assets/figma/pwa-v2-ic-folder-on-e9818ca2.svg';
-import imgIcCamera from '../../assets/figma/pwa-v2-ic-camera-84d73dd5.svg';
 import imgIcHouse from '../../assets/figma/ic-house-644ca74e.svg';
 import imgIcFolder1 from '../../assets/figma/ic-folder-6fc4b70a.svg';
 import imgIcPlus from '../../assets/figma/ic-plus-d6e3ecc2.svg';
@@ -316,28 +315,6 @@ export default function B18AccueilIOs() {
               {livraison ? livraison.eta : 'Pas de livraison'}
             </span>
           </button>
-        </div>
-
-        {/* Pastilles actions — Michel modele_01 */}
-        <div className="tf-hscroll gap-[10px]" style={{ scrollSnapType: 'none' }} data-name="Pastilles actions">
-          {[
-            { label: 'Suivi', go: () => navigate('/beneficiaire/b-23'), icon: imgIcPath1 },
-            { label: 'Constater', go: () => navigate('/beneficiaire/b-31'), icon: imgIcFolder },
-            { label: 'Preuves', go: () => navigate('/beneficiaire/b-36'), icon: imgIcCamera },
-            { label: 'Nouveau', go: () => navigate('/beneficiaire/b-19'), icon: imgIcPlus },
-          ].map((a) => (
-            <button
-              key={a.label}
-              type="button"
-              onClick={a.go}
-              className="flex w-[72px] shrink-0 flex-col items-center gap-[6px]"
-            >
-              <span className="flex size-[52px] items-center justify-center rounded-[26px] bg-white shadow-[0px_4px_16px_0px_rgba(0,0,0,0.05)]">
-                <img alt="" src={a.icon} className="size-[22px]" />
-              </span>
-              <span className="text-[11px] font-medium text-[color:var(--color\/text,#111827)]">{a.label}</span>
-            </button>
-          ))}
         </div>
 
         {onglet === 'livraison' ? (
