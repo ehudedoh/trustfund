@@ -21,6 +21,8 @@ _SUPABASE_PATCH_TARGETS = (
     "app.services.audit_service.get_supabase_service",
     "app.services.proof_service.get_supabase_service",
     "app.services.lia_service.get_supabase_service",
+    "app.services.solana_service.get_supabase_service",
+    "app.services.transaction_service.get_supabase_service",
 )
 
 
@@ -146,6 +148,7 @@ class FakeSupabase:
             "tranches",
             "audit_logs",
             "proofs",
+            "transactions",
         ):
             self.tables.setdefault(name, [])
         self.storage = FakeStorage()

@@ -1,0 +1,19 @@
+[toolchain]
+anchor_version = "0.31.1"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+trustfund = "GHuRZavqTD3r1SbMsorweeP4xCaKPZ54YrLSYnib4Jpb"
+
+[programs.localnet]
+trustfund = "GHuRZavqTD3r1SbMsorweeP4xCaKPZ54YrLSYnib4Jpb"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "echo \"Run backend pytest for instruction encoding; deploy with anchor after installing the Solana BPF toolchain.\""

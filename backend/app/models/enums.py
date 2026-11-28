@@ -43,6 +43,10 @@ class TransactionType(StrEnum):
     DEPOSIT = "deposit"
     RELEASE = "release"
     REFUND = "refund"
+    CREATE_PROJECT = "create_project"
+    SUBMIT_PROOF = "submit_proof"
+    ATTEST_SCORE = "attest_score"
+    APPROVE = "approve"
 
 
 class TransactionStatus(StrEnum):

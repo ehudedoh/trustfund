@@ -28,6 +28,7 @@ def test_migration_files_exist() -> None:
         "20261127_01_init_schema.sql",
         "20261127_02_rls.sql",
         "20261127_03_storage.sql",
+        "20261128_04_transaction_types.sql",
     ]
 
 
@@ -52,7 +53,9 @@ def test_schema_defines_required_tables() -> None:
 
 
 def test_schema_status_checks_match_python_enums() -> None:
-    sql = (MIGRATIONS / "20261127_01_init_schema.sql").read_text(encoding="utf-8")
+    sql = "\n".join(
+        path.read_text(encoding="utf-8") for path in sorted(MIGRATIONS.glob("*.sql"))
+    )
     for value in UserRole:
         assert f"'{value.value}'" in sql
     for value in ProjectStatus:
