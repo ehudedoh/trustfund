@@ -13,9 +13,11 @@ import { useNavigate } from 'react-router-dom';
 import { useActions } from '../../app/actions';
 import { useSessionApp } from '../../app/sessionContext';
 import { useState } from 'react';
+import { ContactDansApp } from '../../components/ui/ContactDansApp';
 import { Saisie } from '../../components/ui/Saisie';
+import { filAvant } from '../../services/contact';
 import { demandeService } from '../../services/demande';
-import { normaliserTel } from '../../services/format';
+import { afficherTel, normaliserTel } from '../../services/format';
 
 function PwaV2IndicateurDaccueilIOs({ className }: { className?: string }) {
   return (
@@ -30,13 +32,13 @@ export default function B28FournisseurSansCompteIOs() {
   const { compte } = useSessionApp();
   const [tel, setTel] = useState(() => demandeService.lire(compte?.id ?? '').fournisseurExterneTel ?? '');
   const [erreur, setErreur] = useState('');
+  const [contact, setContact] = useState<'appel' | 'sms' | null>(null);
   const contacter = (moyen: 'tel' | 'sms') => {
     const n = normaliserTel(tel);
     if (!n || !compte) return setErreur('Saisissez le numéro du fournisseur : +228 et 8 chiffres.');
     setErreur('');
     demandeService.ecrire(compte.id, { fournisseurExterneTel: n, fournisseurId: undefined });
-    window.open(`${moyen}:${n}`, '_self');
-    if (moyen === 'sms') navigate('/beneficiaire/b-29');
+    setContact(moyen === 'tel' ? 'appel' : 'sms');
   };
   useActions({ '200:4686': () => contacter('tel'), '200:4688': () => contacter('sms') });
   return (
@@ -66,7 +68,7 @@ export default function B28FournisseurSansCompteIOs() {
             Fournisseur sans compte
           </p>
           <p className="[word-break:break-word] font-sans font-normal leading-[18px] not-italic relative shrink-0 text-[13px] text-[color:var(--color\/text-muted,#4b5563)] w-full" data-node-id="200:4667" data-erreur={(erreur) ? "1" : undefined}>
-            {erreur || 'Un numéro externe suffit pour commencer.'}
+            {erreur || 'Un numéro suffit. Appels et messages restent dans TrustFund.'}
           </p>
         </div>
         <div className="content-stretch flex flex-[1_0_0] flex-col gap-[8px] items-start justify-center min-h-px relative w-full" data-node-id="216:9675" data-name="Zone centrale · Contenu">
@@ -111,14 +113,27 @@ export default function B28FournisseurSansCompteIOs() {
         <div className="content-stretch flex flex-col gap-[8px] items-start overflow-clip relative shrink-0 w-full" data-node-id="216:9676" data-name="Zone basse · Actions">
           <div className="bg-[var(--role\/primary,#6d28d9)] content-stretch drop-shadow-[0px_4px_5px_var(--role\/shadow-20,rgba(109,40,217,0.2))] flex h-[52px] items-center justify-center px-[24px] relative rounded-[50px] shrink-0 w-full" data-node-id="200:4686" data-name="PWA v2 / Bouton pill">
             <div className="[word-break:break-word] flex flex-col font-sans font-medium justify-center leading-[0] not-italic relative shrink-0 text-[16px] text-[color:var(--role\/on-primary,white)] text-center whitespace-nowrap" data-node-id="I200:4686;86:117">
-              <p className="lh-auto">Contacter par appel</p>
+              <p className="lh-auto">Appeler dans l’application</p>
             </div>
           </div>
           <div className="bg-[var(--color\/surface,white)] border-[1.5px] border-[var(--color\/border,#e5e7eb)] border-solid content-stretch flex h-[52px] items-center justify-center px-[24px] relative rounded-[50px] shrink-0 w-full" data-node-id="200:4688" data-name="PWA v2 / Bouton pill">
             <div className="[word-break:break-word] flex flex-col font-sans font-medium justify-center leading-[0] not-italic relative shrink-0 text-[16px] text-[color:var(--color\/brand,#6d28d9)] text-center whitespace-nowrap" data-node-id="I200:4688;86:119">
-              <p className="lh-auto">Contacter par SMS</p>
+              <p className="lh-auto">Écrire dans l’application</p>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              const n = normaliserTel(tel);
+              if (!n || !compte) return setErreur('Saisissez le numéro du fournisseur : +228 et 8 chiffres.');
+              setErreur('');
+              demandeService.ecrire(compte.id, { fournisseurExterneTel: n, fournisseurId: undefined });
+              navigate('/beneficiaire/b-29');
+            }}
+            className="text-[13px] font-semibold text-[var(--role\/primary,#6d28d9)]"
+          >
+            Continuer vers le résumé →
+          </button>
         </div>
       </div>
       <div className="content-stretch flex h-[68px] items-end justify-center pb-[4px] px-[20px] relative shrink-0 w-[393px]" data-node-id="95:930" data-name="PWA v2 / Tab bar iOS">
@@ -156,6 +171,22 @@ export default function B28FournisseurSansCompteIOs() {
         </div>
       </div>
       <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] items-center justify-center relative shrink-0 w-[393px]" />
+      {contact && compte && (() => {
+        const n = normaliserTel(tel);
+        if (!n) return null;
+        return (
+          <ContactDansApp
+            cible={{
+              fil: filAvant(compte.id, undefined, n),
+              moiId: compte.id,
+              autreNom: afficherTel(n),
+              mode: contact,
+              texteInitial: contact === 'sms' ? 'Bonjour, je vous contacte via TrustFund pour une commande.' : undefined,
+            }}
+            onFermer={() => setContact(null)}
+          />
+        );
+      })()}
     </div>
   );
 }

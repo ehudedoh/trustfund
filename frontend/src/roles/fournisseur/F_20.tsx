@@ -11,6 +11,7 @@ import imgPwaV2IcHouse from '../../assets/figma/pwa-v2-ic-house-52b4e8cd.svg';
 import imgPwaV2IcClipboardMuted from '../../assets/figma/pwa-v2-ic-clipboard-muted-608bcb15.svg';
 import imgPwaV2IcTruckMuted from '../../assets/figma/pwa-v2-ic-truck-muted-a02be048.svg';
 import imgPwaV2IcUserMuted from '../../assets/figma/pwa-v2-ic-user-muted-55348eb9.svg';
+import { useState } from 'react';
 import { useSessionApp } from '../../app/sessionContext';
 import { useActions } from '../../app/actions';
 import { useNavigate } from 'react-router-dom';
@@ -21,6 +22,8 @@ import { initiales } from '../../services/format';
 import { boutiqueFournisseur, colisFournisseur, majuscules, type PhaseLivraison } from '../../services/vues';
 import { EtatVide } from '../../components/ui/EtatVide';
 import { CarteColisFournisseur } from '../../components/ui/CarteColisFournisseur';
+import { ContactDansApp } from '../../components/ui/ContactDansApp';
+import type { SuiviLivraison } from '../../services/vues';
 import { courantService } from '../../services/courant';
 
 function PwaV2IndicateurDaccueilIOs({ className }: { className?: string }) {
@@ -46,10 +49,12 @@ export default function F20AccueilIOs() {
   const bout = compte ? boutiqueFournisseur(etat, compte) : { ventes: '0 FCFA', ligne: '', largeur: 0, commandes: [] };
   const colis = compte ? colisFournisseur(etat, compte) : [];
   const nNonLues = notifsNonLues(etat.notifications, compte?.id);
+  const [contact, setContact] = useState<{ suivi: SuiviLivraison; mode: 'appel' | 'sms' } | null>(null);
   const prendre = (id: string, phase: PhaseLivraison) => {
+    if (phase === 'livree') return;
     courantService.ouvrirDossier(id);
     courantService.maj({ resume: `d:${id}` });
-    navigate(phase === 'livree' ? '/fournisseur/f-30' : '/fournisseur/f-25');
+    navigate('/fournisseur/f-25');
   };
   useActions({
     '143:922': () => navigate('/fournisseur/compte/informations'),
@@ -165,7 +170,12 @@ export default function F20AccueilIOs() {
         </p>
         {colis.length === 0 && (<EtatVide titre="Aucun colis pour l’instant" texte="Les colis à prendre et les livraisons déjà faites apparaîtront ici." bouton="Compléter ma boutique" onClick={() => navigate('/fournisseur/compte/informations')} />)}
         {colis.map((s) => (
-          <CarteColisFournisseur key={s.dossierId} suivi={s} onPrendre={() => prendre(s.dossierId, s.phase)} />
+          <CarteColisFournisseur
+            key={s.dossierId}
+            suivi={s}
+            onPrendre={() => prendre(s.dossierId, s.phase)}
+            onContacter={(mode) => setContact({ suivi: s, mode })}
+          />
         ))}
       </div>
       <div className="content-stretch flex h-[68px] items-end justify-center pb-[4px] px-[20px] relative shrink-0 w-[393px]" data-node-id="143:965" data-name="PWA v2 / Tab bar Fournisseur / Accueil">
@@ -201,6 +211,19 @@ export default function F20AccueilIOs() {
         </div>
       </div>
       <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] items-center justify-center relative shrink-0 w-[393px]" />
+      {contact && compte && (
+        <ContactDansApp
+          cible={{
+            fil: contact.suivi.dossierId,
+            dossierId: contact.suivi.dossierId,
+            moiId: compte.id,
+            autreId: contact.suivi.partenaire.id,
+            autreNom: contact.suivi.partenaire.nom,
+            mode: contact.mode,
+          }}
+          onFermer={() => setContact(null)}
+        />
+      )}
     </div>
   );
 }

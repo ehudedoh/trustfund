@@ -14,7 +14,7 @@ import { PhotoProfil } from '../../components/ui/PhotoProfil';
 import { LogoMarque } from '../../components/ui/LogoMarque';
 import { BadgeNotif, notifsNonLues } from '../../components/ui/BadgeNotif';
 import { initiales } from '../../services/format';
-import { aExaminer, aVerser, fondsFinancier, historiqueCompte, majuscules } from '../../services/vues';
+import { aExaminer, aVerser, dossiersPourRecap, fondsFinancier, historiqueCompte, majuscules } from '../../services/vues';
 import { courantService } from '../../services/courant';
 import { EtatVide } from '../../components/ui/EtatVide';
 
@@ -32,6 +32,7 @@ export default function Fi18AccueilIOs() {
   const ini = initiales(compte?.prenom ?? '', compte?.nom ?? '');
   const f = fondsFinancier(etat, compte ?? ({ id: '', ville: '' } as never));
   const histo = compte ? historiqueCompte(etat, compte.id, 4) : [];
+  const livraisons = compte ? dossiersPourRecap(etat, compte.id).slice(0, 4) : [];
   const nNonLues = notifsNonLues(etat.notifications, compte?.id);
   useActions({
     '148:2724': () => navigate('/financier/compte/informations'),
@@ -179,6 +180,34 @@ export default function Fi18AccueilIOs() {
             </div>
           </div>
         </div>
+        <div className="flex w-full items-center justify-between">
+          <p className="font-logo text-[16px] font-bold text-[#111827]">Livraisons</p>
+          <button type="button" onClick={() => navigate('/financier/recap')} className="text-[13px] font-medium text-[var(--role\/primary,#6d28d9)]">
+            Voir le récap
+          </button>
+        </div>
+        {livraisons.length === 0 && (
+          <p className="w-full rounded-[20px] bg-white px-[16px] py-[14px] text-[13px] text-[#4b5563] shadow-[0px_4px_16px_rgba(0,0,0,0.05)]">
+            Le récit des livraisons — versements, messages, appels — apparaîtra ici.
+          </p>
+        )}
+        {livraisons.map((d) => {
+          const fait = d.etape === 'livre' || d.etape === 'cloture';
+          return (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => { courantService.ouvrirDossier(d.id); navigate('/financier/recap'); }}
+              className="flex w-full items-center gap-[12px] rounded-[20px] bg-white px-[16px] py-[14px] text-left shadow-[0px_4px_16px_rgba(0,0,0,0.05)]"
+            >
+              <span className={`flex size-[28px] shrink-0 items-center justify-center rounded-full text-[13px] text-white ${fait ? 'bg-[#22C93A]' : 'bg-[#6D28D9]'}`}>{fait ? '✓' : '·'}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-semibold text-[#111827]">{d.objet}</span>
+                <span className="block truncate text-[12px] text-[#6b7280]">{fait ? 'Livraison faite' : 'En cours'} · {d.id}</span>
+              </span>
+            </button>
+          );
+        })}
         <p className="[word-break:break-word] font-logo font-bold lh-auto relative shrink-0 text-[16px] text-[color:var(--color\/text,#111827)] whitespace-nowrap" data-node-id="148:2741">
           Mouvements récents
         </p>

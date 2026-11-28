@@ -24,6 +24,7 @@ import {
 } from '../../services/vues';
 import { courantService } from '../../services/courant';
 import { EtatVide } from '../../components/ui/EtatVide';
+import { ContactDansApp } from '../../components/ui/ContactDansApp';
 import { CarteColisVide, WidgetLivraison } from '../../components/ui/WidgetLivraison';
 import { Segmented } from '../../components/ui/Segmented';
 
@@ -167,6 +168,8 @@ export default function B18AccueilIOs() {
   const coffre = compte ? coffreBeneficiaire(etat, compte) : undefined;
   const [code, setCode] = useState('');
   const [onglet, setOnglet] = useState<'livraison' | 'dossiers'>('livraison');
+  const [contact, setContact] = useState<'appel' | 'sms' | null>(null);
+  const faite = livraison?.phase === 'livree';
 
   const ouvrir = (id: string) => {
     courantService.ouvrirDossier(id);
@@ -315,30 +318,24 @@ export default function B18AccueilIOs() {
               <>
                 <div className="mb-[12px] flex items-center justify-between">
                   <p className="font-sans text-[16px] font-semibold text-[color:var(--color\/text,#111827)]">
-                    Colis en cours
+                    {faite ? 'Livraison faite' : 'Colis en cours'}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => ouvrirSuivi(livraison.dossierId)}
-                    className="text-[13px] font-medium text-[var(--role\/primary,#6d28d9)]"
-                  >
-                    Voir le suivi
-                  </button>
+                  {!faite && (
+                    <button
+                      type="button"
+                      onClick={() => ouvrirSuivi(livraison.dossierId)}
+                      className="text-[13px] font-medium text-[var(--role\/primary,#6d28d9)]"
+                    >
+                      Voir le suivi
+                    </button>
+                  )}
                 </div>
                 <WidgetLivraison
                   suivi={livraison}
                   onSuivre={() => ouvrirSuivi(livraison.dossierId)}
                   onConstater={() => ouvrirConstater(livraison.dossierId)}
-                  onAppeler={
-                    livraison.partenaire.telephone
-                      ? () => window.open(`tel:${livraison.partenaire.telephone}`, '_self')
-                      : undefined
-                  }
-                  onSms={
-                    livraison.partenaire.telephone
-                      ? () => window.open(`sms:${livraison.partenaire.telephone}`, '_self')
-                      : undefined
-                  }
+                  onAppeler={livraison.partenaire.telephone ? () => setContact('appel') : undefined}
+                  onSms={livraison.partenaire.telephone ? () => setContact('sms') : undefined}
                 />
               </>
             ) : (
@@ -477,6 +474,19 @@ export default function B18AccueilIOs() {
         </div>
       </div>
       <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] w-full items-center justify-center relative shrink-0" />
+      {contact && compte && livraison && (
+        <ContactDansApp
+          cible={{
+            fil: livraison.dossierId,
+            dossierId: livraison.apercu ? undefined : livraison.dossierId,
+            moiId: compte.id,
+            autreId: livraison.partenaire.id,
+            autreNom: livraison.partenaire.nom,
+            mode: contact,
+          }}
+          onFermer={() => setContact(null)}
+        />
+      )}
     </div>
   );
 }

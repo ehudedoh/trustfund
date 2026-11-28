@@ -8,7 +8,10 @@ import imgIcFolder from '../../assets/figma/ic-folder-6fc4b70a.svg';
 import imgIcPlus from '../../assets/figma/ic-plus-d6e3ecc2.svg';
 import imgIcPath from '../../assets/figma/ic-path-6c0e6164.svg';
 import imgIcUser from '../../assets/figma/ic-user-1c4bad51.svg';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ContactDansApp } from '../../components/ui/ContactDansApp';
+import { filAvant } from '../../services/contact';
 import { useActions } from '../../app/actions';
 import { useSessionApp } from '../../app/sessionContext';
 import { courantService } from '../../services/courant';
@@ -28,12 +31,12 @@ export default function B37AvantLechangeIOs() {
   const b = demandeService.lire(compte?.id ?? '');
   const f = etat.comptes.find((c) => c.id === (b.fournisseurId ?? courantService.fournisseur()));
   const tel = f?.telephone ?? b.fournisseurExterneTel;
+  const [contact, setContact] = useState(false);
   useActions({
     '200:5998': () => {
-      if (!tel) return navigate('/beneficiaire/b-33');
-      if (compte && f && !b.fournisseurId) demandeService.ecrire(compte.id, { fournisseurId: f.id, fournisseurExterneTel: undefined });
-      window.open(`sms:${tel}`, '_self');
-      navigate('/beneficiaire/b-29');
+      if (!tel || !compte) return navigate('/beneficiaire/b-33');
+      if (f && !b.fournisseurId) demandeService.ecrire(compte.id, { fournisseurId: f.id, fournisseurExterneTel: undefined });
+      setContact(true);
     },
     '200:6000': () => navigate(f ? '/beneficiaire/b-35' : '/beneficiaire/b-33'),
   });
@@ -143,6 +146,21 @@ export default function B37AvantLechangeIOs() {
         </div>
       </div>
       <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] items-center justify-center relative shrink-0 w-[393px]" />
+      {contact && compte && (
+        <ContactDansApp
+          cible={{
+            fil: filAvant(compte.id, f?.id ?? b.fournisseurId, tel),
+            moiId: compte.id,
+            autreId: f?.id,
+            autreNom: f ? (f.nomFournisseur || f.structure || `${f.prenom} ${f.nom}`) : (tel ?? 'Fournisseur'),
+            mode: 'sms',
+          }}
+          onFermer={() => {
+            setContact(false);
+            navigate('/beneficiaire/b-29');
+          }}
+        />
+      )}
     </div>
   );
 }

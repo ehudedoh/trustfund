@@ -175,6 +175,21 @@ export interface TransactionLocale {
   beneficiaireId: string;
 }
 
+/** Appel ou SMS passé dans l’application (jamais le téléphone). */
+export interface EchangeApp {
+  id: string;
+  /** Dossier, ou « avant:<bénéficiaire>:<fournisseur> » tant que le dossier n’existe pas. */
+  fil: string;
+  dossierId?: string;
+  deId: string;
+  versId?: string;
+  type: 'sms' | 'appel';
+  texte: string;
+  date: string;
+  /** Fin de l’appel. */
+  fin?: string;
+}
+
 /** État global persisté — toujours démarrer vide. */
 export interface EtatLocal {
   comptes: Compte[];
@@ -188,6 +203,8 @@ export interface EtatLocal {
   mouvements: Mouvement[];
   /** Brouillons de formulaires (ex. nouvelle demande) */
   brouillons: Record<string, unknown>;
+  /** Appels et SMS tenus dans l’application. */
+  echanges: EchangeApp[];
   /** Inscription en cours (avant compte finalisé) */
   inscriptionEnCours: Partial<Compte> & { role?: Role; telephone?: string } | null;
   pinEnCours?: string;
@@ -203,6 +220,7 @@ export const ETAT_INITIAL: EtatLocal = {
   transactions: [],
   mouvements: [],
   brouillons: {},
+  echanges: [],
   inscriptionEnCours: null,
 };
 

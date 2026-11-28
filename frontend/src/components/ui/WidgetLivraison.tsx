@@ -1,7 +1,8 @@
-import { useEffect, useId, useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import type { SuiviLivraison } from '../../services/vues';
 import { distanceMetres, ecouterPosition, lieuVersPoint, lirePosition, vehiculeLivraison } from '../../services/localisation';
 import { CarteLive } from './CarteLive';
+import { LivraisonFaite } from './LivraisonFaite';
 import { PhotoProfil } from './PhotoProfil';
 
 function IllustrationColis() {
@@ -54,82 +55,22 @@ function IconMessage() {
   );
 }
 
-function MotionConfiance({ lieu }: { lieu: string }) {
-  const fillId = `tf-confirm-fill-${useId().replace(/:/g, '')}`;
-  return (
-    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-white px-[24px] text-center">
-      <div className="tf-confirm-stage" aria-hidden>
-        <svg viewBox="0 0 200 230" fill="none">
-          <defs>
-            <linearGradient id={fillId} x1="100" y1="64" x2="100" y2="136" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#8AF56E" />
-              <stop offset="0.46" stopColor="#43E43F" />
-              <stop offset="1" stopColor="#22C93A" />
-            </linearGradient>
-          </defs>
-          <g className="tf-spark" style={{ ['--x' as string]: '-54px', ['--y' as string]: '-58px', ['--rot' as string]: '-42deg', animationDelay: '0.26s' }}>
-            <g transform="translate(100 100)">
-              <line x1="-11" y1="0" x2="11" y2="0" stroke="#FFD62C" strokeWidth="5" strokeLinecap="round" />
-            </g>
-          </g>
-          <g className="tf-spark" style={{ ['--x' as string]: '0px', ['--y' as string]: '-68px', ['--rot' as string]: '8deg', animationDelay: '0.3s' }}>
-            <g transform="translate(100 100)">
-              <polygon points="0,-7 6.6,-2.2 4.1,6.4 -4.1,6.4 -6.6,-2.2" fill="#F65C53" />
-            </g>
-          </g>
-          <g className="tf-spark" style={{ ['--x' as string]: '56px', ['--y' as string]: '-46px', ['--rot' as string]: '34deg', animationDelay: '0.28s' }}>
-            <g transform="translate(100 100)">
-              <line x1="-11" y1="0" x2="11" y2="0" stroke="#FDA132" strokeWidth="5" strokeLinecap="round" />
-            </g>
-          </g>
-          <g className="tf-spark" style={{ ['--x' as string]: '-66px', ['--y' as string]: '22px', ['--rot' as string]: '0deg', animationDelay: '0.34s' }}>
-            <g transform="translate(100 100)">
-              <circle r="5.5" fill="#0D7EFC" />
-            </g>
-          </g>
-          <g className="tf-spark" style={{ ['--x' as string]: '54px', ['--y' as string]: '32px', ['--rot' as string]: '18deg', animationDelay: '0.36s' }}>
-            <g transform="translate(100 100)">
-              <rect x="-5.5" y="-5.5" width="11" height="11" rx="1.6" stroke="#72DD80" strokeWidth="2.2" />
-            </g>
-          </g>
-          <g className="tf-spark" style={{ ['--x' as string]: '0px', ['--y' as string]: '76px', ['--rot' as string]: '0deg', animationDelay: '0.32s' }}>
-            <g transform="translate(100 100)">
-              <line x1="0" y1="-14" x2="0" y2="14" stroke="#5958CC" strokeWidth="5" strokeLinecap="round" />
-            </g>
-          </g>
-          <g className="tf-confirm-badge">
-            <circle cx="100" cy="100" r="36" fill={`url(#${fillId})`} />
-            <path className="tf-confirm-check" d="M83 102.5 96.2 116 118.5 87" />
-          </g>
-        </svg>
-      </div>
-      <p className="tf-merci-texte mt-[8px] font-logo text-[22px] font-bold leading-[1.15] text-[#111827]">
-        Merci pour votre confiance
-      </p>
-      <p className="tf-merci-texte mt-[6px] text-[13px] text-[#78716C]">Livré à {lieu}</p>
-    </div>
-  );
-}
-
-const STATUT: Record<SuiviLivraison['phase'], string> = {
+const STATUT: Record<Exclude<SuiviLivraison['phase'], 'livree'>, string> = {
   preparation: 'Préparé',
   en_route: 'En cours',
   a_constater: 'Arrivé',
-  livree: 'Livré',
 };
 
-const TITRE: Record<SuiviLivraison['phase'], string> = {
+const TITRE: Record<Exclude<SuiviLivraison['phase'], 'livree'>, string> = {
   preparation: 'Votre colis est préparé',
   en_route: 'Votre livreur est en route',
   a_constater: 'Votre livreur est arrivé',
-  livree: 'Livraison terminée',
 };
 
-const SOUS: Record<SuiviLivraison['phase'], string> = {
+const SOUS: Record<Exclude<SuiviLivraison['phase'], 'livree'>, string> = {
   preparation: 'Le départ se prépare.',
   en_route: 'Vous serez livré sous peu.',
   a_constater: 'Confirmez la réception.',
-  livree: 'Merci pour votre confiance.',
 };
 
 function distanceRestante(depart: string, arrivee: string, phase: SuiviLivraison['phase']) {
@@ -148,28 +89,22 @@ type Props = {
   labelSuivre?: string;
 };
 
-/** Suivi type course : carte réelle, coursier en mouvement, sans heure estimée. */
-export function WidgetLivraison({ suivi, onSuivre, onConstater, onAppeler, onSms, labelSuivre = 'Suivre en direct' }: Props) {
+/** Suivi type course : carte réelle tant que le colis n’est pas livré. */
+export function WidgetLivraison(props: Props) {
+  if (props.suivi.phase === 'livree') return <LivraisonFaite suivi={props.suivi} />;
+  return <WidgetEnCours {...props} />;
+}
+
+function WidgetEnCours({ suivi, onSuivre, onConstater, onAppeler, onSms, labelSuivre = 'Suivre en direct' }: Props) {
+  const phase = suivi.phase === 'livree' ? 'a_constater' : suivi.phase;
   const personne = useSyncExternalStore(ecouterPosition, lirePosition, lirePosition);
   const vehicule = vehiculeLivraison(suivi.dossierId);
-  const [merci, setMerci] = useState(suivi.phase === 'livree');
   const cta =
-    suivi.phase === 'a_constater' ? { label: 'Confirmer la réception', action: onConstater }
-    : suivi.phase === 'livree' ? { label: 'Voir la preuve', action: onSuivre }
+    phase === 'a_constater' ? { label: 'Confirmer la réception', action: onConstater }
     : { label: labelSuivre, action: onSuivre };
   const arriveeCourt = suivi.arrivee.replace(/,?\s*Lomé$/i, '');
-  const distance = distanceRestante(suivi.depart, suivi.arrivee, suivi.phase);
+  const distance = distanceRestante(suivi.depart, suivi.arrivee, phase);
   const rond = 'flex size-[42px] shrink-0 items-center justify-center rounded-full bg-[#6D28D9] text-white';
-
-  useEffect(() => {
-    if (suivi.phase !== 'livree') {
-      setMerci(false);
-      return;
-    }
-    setMerci(true);
-    const id = window.setTimeout(() => setMerci(false), 3200);
-    return () => window.clearTimeout(id);
-  }, [suivi.phase, suivi.dossierId]);
 
   return (
     <div className="w-full min-w-0 overflow-hidden rounded-[28px] bg-white shadow-[0px_8px_24px_0px_rgba(28,25,23,0.08)]" data-name="Widget livraison">
@@ -177,7 +112,7 @@ export function WidgetLivraison({ suivi, onSuivre, onConstater, onAppeler, onSms
         <CarteLive
           departNom={suivi.depart}
           arriveeNom={suivi.arrivee}
-          phase={suivi.phase}
+          phase={phase}
           vehicule={vehicule}
           personne={personne}
         />
@@ -187,7 +122,6 @@ export function WidgetLivraison({ suivi, onSuivre, onConstater, onAppeler, onSms
         <div className="absolute right-[12px] top-[12px] z-10 rounded-full bg-white/95 px-[10px] py-[6px] text-[11px] font-semibold text-[#111827] shadow-sm">
           {personne.precis ? 'Vous' : arriveeCourt}
         </div>
-        {merci && <MotionConfiance lieu={arriveeCourt} />}
       </div>
 
       <div className="grid grid-cols-2 gap-[8px] px-[16px] py-[12px]">
@@ -208,9 +142,9 @@ export function WidgetLivraison({ suivi, onSuivre, onConstater, onAppeler, onSms
             {!suivi.partenaire.photoId && suivi.partenaire.ini}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-semibold leading-[1.25]">{TITRE[suivi.phase]}</span>
+            <span className="block text-[14px] font-semibold leading-[1.25]">{TITRE[phase]}</span>
             <span className="mt-[2px] block truncate text-[12px] text-white/70">
-              {suivi.partenaire.nom} · {SOUS[suivi.phase]}
+              {suivi.partenaire.nom} · {SOUS[phase]}
             </span>
           </span>
           {suivi.partenaire.telephone && onSms && (
@@ -228,7 +162,7 @@ export function WidgetLivraison({ suivi, onSuivre, onConstater, onAppeler, onSms
         <div className="flex items-end justify-between gap-[12px] px-[4px]">
           <div className="min-w-0">
             <p className="text-[12px] text-[#9CA3AF]">Statut de la livraison</p>
-            <p className="font-logo text-[26px] font-bold leading-none text-[#6D28D9]">{STATUT[suivi.phase]}</p>
+            <p className="font-logo text-[26px] font-bold leading-none text-[#6D28D9]">{STATUT[phase]}</p>
           </div>
           <p className="shrink-0 text-[13px] font-semibold text-[#111827]">{suivi.montant}</p>
         </div>

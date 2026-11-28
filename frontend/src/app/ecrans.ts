@@ -128,5 +128,6 @@ export const ecransAjoutes: EcranDef[] = [
   { code: 'Preuve hors ligne', titre: 'Preuve hors connexion', role: 'beneficiaire', chemin: '/beneficiaire/preuve-hors-ligne', figmaId: '', Composant: lazy(() => import('../roles/beneficiaire/PreuveHorsLigne')) },
   { code: 'Admin', titre: 'Administration', role: 'commun', chemin: '/admin', figmaId: '', Composant: lazy(() => import('../roles/commun/Admin')) },
   { code: 'Recharger', titre: 'Recharger le compte', role: 'financier', chemin: '/financier/recharger', figmaId: '', Composant: lazy(() => import('../roles/financier/Recharger')) },
+  { code: 'Récap livraison', titre: 'Récapitulatif des livraisons', role: 'financier', chemin: '/financier/recap', figmaId: '', Composant: lazy(() => import('../roles/financier/RecapLivraison')) },
   { code: 'Retirer', titre: 'Retirer le solde', role: 'fournisseur', chemin: '/fournisseur/retirer', figmaId: '', Composant: lazy(() => import('../roles/fournisseur/Retirer')) },
 ];

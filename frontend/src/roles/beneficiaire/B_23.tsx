@@ -8,6 +8,7 @@ import imgIcFolder from '../../assets/figma/ic-folder-fd3d5c41.svg';
 import imgIcPlus from '../../assets/figma/ic-plus-d6e3ecc2.svg';
 import imgIcPath from '../../assets/figma/ic-path-6c0e6164.svg';
 import imgIcUser from '../../assets/figma/ic-user-1c4bad51.svg';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useActions } from '../../app/actions';
 import { useSessionApp } from '../../app/sessionContext';
@@ -15,6 +16,7 @@ import { courantService } from '../../services/courant';
 import { EtatVide } from '../../components/ui/EtatVide';
 import { formatDateFr, formatFcfa } from '../../services/format';
 import { dossierBeneficiaire, heureLome, suiviLivraisonBeneficiaire } from '../../services/vues';
+import { ContactDansApp } from '../../components/ui/ContactDansApp';
 import { WidgetLivraison } from '../../components/ui/WidgetLivraison';
 import { StepperLivraison } from '../../components/ui/StepperLivraison';
 
@@ -31,6 +33,8 @@ export default function B23SuiviDuDossierIOs() {
   const { etat, compte } = useSessionApp();
   const d = compte ? dossierBeneficiaire(etat, compte.id, courantService.dossier()) : undefined;
   const livraison = compte ? suiviLivraisonBeneficiaire(etat, compte) : undefined;
+  const [contact, setContact] = useState<'appel' | 'sms' | null>(null);
+  const faite = livraison?.phase === 'livree';
   const ORDRE = ['demande', 'valide', 'paye', 'livre', 'cloture'];
   const idx = d ? (d.refus ? 1 : ORDRE.indexOf(d.etape)) : -1;
   const etape = (i: number) => (i < idx ? 'fait' : i === idx ? 'courant' : 'avenir');
@@ -69,7 +73,7 @@ export default function B23SuiviDuDossierIOs() {
             </div>
           </div>
           <p className="[word-break:break-word] font-logo font-bold leading-[34px] relative shrink-0 text-[28px] text-[color:var(--color\/text,#111827)] w-full" data-node-id="95:540">
-            Suivi en direct
+            {faite ? 'Livraison faite' : 'Suivi en direct'}
           </p>
         </div>
         <div className="content-stretch flex flex-[1_0_0] flex-col gap-[16px] items-start justify-center min-h-px relative w-full" data-node-id="216:9661" data-name="Zone centrale · Contenu">
@@ -80,18 +84,10 @@ export default function B23SuiviDuDossierIOs() {
                 labelSuivre="Voir le dossier"
                 onSuivre={() => { courantService.ouvrirDossier(d.id); navigate('/beneficiaire/b-24'); }}
                 onConstater={() => { courantService.ouvrirDossier(d.id); navigate('/beneficiaire/b-31'); }}
-                onAppeler={
-                  livraison.partenaire.telephone
-                    ? () => window.open(`tel:${livraison.partenaire.telephone}`, '_self')
-                    : undefined
-                }
-                onSms={
-                  livraison.partenaire.telephone
-                    ? () => window.open(`sms:${livraison.partenaire.telephone}`, '_self')
-                    : undefined
-                }
+                onAppeler={livraison.partenaire.telephone ? () => setContact('appel') : undefined}
+                onSms={livraison.partenaire.telephone ? () => setContact('sms') : undefined}
               />
-              <StepperLivraison suivi={livraison} />
+              {!faite && <StepperLivraison suivi={livraison} />}
             </>
           )}
           {d ? (<div className="[word-break:break-word] bg-[var(--color\/surface,white)] content-stretch flex flex-col gap-[8px] items-start lh-auto not-italic overflow-clip p-[20px] relative rounded-[24px] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.05)] shrink-0 w-full" data-node-id="95:541" data-name="Frame">
@@ -241,6 +237,19 @@ export default function B23SuiviDuDossierIOs() {
         </div>
       </div>
       <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] w-full items-center justify-center relative shrink-0" />
+      {contact && compte && livraison && (
+        <ContactDansApp
+          cible={{
+            fil: livraison.dossierId,
+            dossierId: livraison.apercu ? undefined : livraison.dossierId,
+            moiId: compte.id,
+            autreId: livraison.partenaire.id,
+            autreNom: livraison.partenaire.nom,
+            mode: contact,
+          }}
+          onFermer={() => setContact(null)}
+        />
+      )}
     </div>
   );
 }

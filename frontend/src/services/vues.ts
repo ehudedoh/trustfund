@@ -1,7 +1,9 @@
 /** Données préparées pour l'affichage des écrans (calculées depuis les données saisies, jamais en dur). */
 import type { Compte, Dossier, EntreeHistorique, EtatLocal } from '../data/types';
 import { soldeDe } from './caisse';
+import { dureeAppel } from './contact';
 import { formatDateFr, formatFcfa, raccourcirHash } from './format';
+import { preuvesService } from './preuves';
 
 export interface LigneHistorique {
   id: string;
@@ -152,7 +154,7 @@ export interface SuiviLivraison {
   /** Heure enregistrée, ou « — » tant que rien n’est figé. */
   heureArrivee: string;
   etapeCourante: string;
-  partenaire: { nom: string; telephone?: string; photoId?: string; ini: string };
+  partenaire: { id?: string; nom: string; telephone?: string; photoId?: string; ini: string };
   etapes: { cle: PhaseLivraison; label: string; fait: boolean; courant: boolean }[];
 }
 
@@ -327,6 +329,7 @@ export function suiviLivraisonBeneficiaire(etat: EtatLocal, compte: Compte): Sui
     ancreEta,
     minutesBase,
     partenaire: {
+      id: four?.id,
       nom,
       telephone: four?.telephone ?? d.fournisseurExterneTel,
       photoId: four?.photoProfilId,
@@ -424,6 +427,7 @@ export function colisFournisseur(etat: EtatLocal, compte: Compte): SuiviLivraiso
         ancreEta: d.creeLe,
         minutesBase: phase === 'en_route' ? 25 : 10,
         partenaire: {
+          id: benef?.id,
           nom,
           telephone: benef?.telephone,
           photoId: benef?.photoProfilId,
@@ -613,5 +617,94 @@ export function analytiqueFinancier(etat: EtatLocal, compteId: string, periode: 
     }),
     /** points de la courbe dans un cadre 300 × 110 */
     courbe: points.map((v, i) => [Math.round(8 + i * 56.4), plat ? 55 : Math.round(90 - ((v - pmin) / span) * 68)] as [number, number]),
+  };
+}
+
+/** Dossiers dont le financier doit voir le récit : les siens, et ceux déjà engagés sans financier nommé. */
+export function dossiersPourRecap(etat: EtatLocal, compteId: string): Dossier[] {
+  return etat.dossiers
+    .filter((d) => !d.refus && (d.financierId === compteId || (!d.financierId && d.etape !== 'demande')))
+    .sort((a, b) => (b.clotureLe ?? b.creeLe).localeCompare(a.clotureLe ?? a.creeLe));
+}
+
+function nomPersonne(etat: EtatLocal, id: string | undefined, repli: string): string {
+  const c = etat.comptes.find((x) => x.id === id);
+  if (!c) return repli;
+  return c.nomFournisseur || c.structure || `${c.prenom} ${c.nom}`.trim() || repli;
+}
+
+/** Récit complet d’un dossier pour le financier : faits, versements, messages et appels. */
+export function recapDossier(etat: EtatLocal, dossierId: string) {
+  const d = etat.dossiers.find((x) => x.id === dossierId);
+  if (!d) return undefined;
+  const benef = etat.comptes.find((c) => c.id === d.beneficiaireId);
+  const faits: { id: string; titre: string; detail: string }[] = [
+    { id: 'cree', titre: 'Demande envoyée', detail: `${dateHeureLongue(d.creeLe)} · ${formatFcfa(d.montantDemande)}` },
+  ];
+  if (d.resumeEchange || d.resume?.objet) {
+    faits.push({
+      id: 'resume',
+      titre: 'Résumé de l’échange',
+      detail: d.resumeEchange || [d.resume?.objet, d.resume?.prix].filter(Boolean).join(' · '),
+    });
+  }
+  if (d.montantValide) faits.push({ id: 'valide', titre: 'Montant engagé', detail: formatFcfa(d.montantValide) });
+  d.tranches.forEach((t, i) => {
+    faits.push({
+      id: t.id,
+      titre: t.etape === 'paye' ? `Tranche ${i + 1} versée` : `Tranche ${i + 1} en attente`,
+      detail: [formatFcfa(t.montant), t.payeLe ? dateHeureLongue(t.payeLe) : 'Pas encore versée'].join(' · '),
+    });
+  });
+  if (d.etape === 'livre' || d.etape === 'cloture') {
+    faits.push({
+      id: 'livre',
+      titre: 'Livraison faite',
+      detail: `${d.objet} · ${d.quartier || benef?.ville || 'Lomé'}${d.clotureLe ? ` · ${dateHeureLongue(d.clotureLe)}` : ''}`,
+    });
+  }
+  if (d.clotureLe) faits.push({ id: 'cloture', titre: 'Dossier clôturé', detail: dateHeureLongue(d.clotureLe) });
+  if (d.litige) {
+    faits.push({
+      id: 'litige',
+      titre: d.litige.traiteLe ? 'Litige tranché' : 'Litige ouvert',
+      detail: d.litige.decision || d.litige.motif,
+    });
+  }
+  const preuves = preuvesService.lister(d.id).sort((a, b) => a.captureLe.localeCompare(b.captureLe));
+  preuves.forEach((p, i) => {
+    faits.push({
+      id: `preuve-${p.id}`,
+      titre: i === 0 ? 'Preuve photo' : `Preuve photo ${i + 1}`,
+      detail: `${dateHeureLongue(p.captureLe)} · ${p.enFile ? 'En file hors ligne' : 'Reçue'} · ${ETAPES[p.etape]}`,
+    });
+  });
+  const echanges = (etat.echanges ?? [])
+    .filter((x) => x.dossierId === d.id || x.fil === d.id)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return {
+    id: d.id,
+    objet: d.objet,
+    etape: ETAPES[d.etape],
+    fait: d.etape === 'livre' || d.etape === 'cloture',
+    montant: formatFcfa(d.montantValide ?? d.montantDemande),
+    beneficiaire: nomPersonne(etat, d.beneficiaireId, 'Bénéficiaire'),
+    fournisseur: nomPersonne(etat, d.fournisseurId, d.fournisseurExterneTel || 'Fournisseur'),
+    lieu: d.quartier || benef?.ville || 'Lomé',
+    faits,
+    preuves: preuves.map((p) => ({
+      id: p.id,
+      titre: `Photo · ${ETAPES[p.etape]}`,
+      detail: p.enFile ? 'En file hors ligne' : 'Reçue dans TrustFund',
+      date: dateHeureLongue(p.captureLe),
+    })),
+    echanges: echanges.map((x) => ({
+      id: x.id,
+      titre: x.type === 'appel' ? `Appel · ${dureeAppel(x.date, x.fin)}` : 'Message',
+      detail: x.type === 'appel'
+        ? `${nomPersonne(etat, x.deId, '—')} → ${nomPersonne(etat, x.versId, '—')}`
+        : `${nomPersonne(etat, x.deId, '—')} · ${x.texte}`,
+      date: dateHeureLongue(x.date),
+    })),
   };
 }

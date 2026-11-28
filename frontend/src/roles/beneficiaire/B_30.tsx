@@ -9,7 +9,10 @@ import imgIcFolder from '../../assets/figma/ic-folder-6fc4b70a.svg';
 import imgIcPlus from '../../assets/figma/ic-plus-d6e3ecc2.svg';
 import imgIcPath from '../../assets/figma/ic-path-6c0e6164.svg';
 import imgIcUser from '../../assets/figma/ic-user-1c4bad51.svg';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ContactDansApp } from '../../components/ui/ContactDansApp';
+import { filAvant } from '../../services/contact';
 import { useActions } from '../../app/actions';
 import { useSessionApp } from '../../app/sessionContext';
 import { courantService } from '../../services/courant';
@@ -33,8 +36,9 @@ export default function B30ConfirmationAttendueIOs() {
   const f = etat.comptes.find((x) => x.id === c?.fournisseurId);
   const nomF = f ? f.nomFournisseur || f.structure : '';
   const tel = f?.telephone ?? c?.fournisseurExterneTel;
+  const [contact, setContact] = useState(false);
   useActions({
-    '200:4756': () => tel && window.open(`sms:${tel}?body=${encodeURIComponent(`TrustFund · résumé à confirmer : ${c?.resume.objet ?? ''} · ${c?.resume.prix ?? ''}`)}`, '_self'),
+    '200:4756': () => tel && setContact(true),
     '200:4751': () => {
       if (!compte || c?.dossierId) return navigate('/beneficiaire/b-23');
       navigate(demandeService.lire(compte.id).objet ? '/beneficiaire/b-20' : '/beneficiaire/b-19');
@@ -159,6 +163,20 @@ export default function B30ConfirmationAttendueIOs() {
         </div>
       </div>
       <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] items-center justify-center relative shrink-0 w-[393px]" />
+      {contact && compte && (
+        <ContactDansApp
+          cible={{
+            fil: c?.dossierId ?? filAvant(compte.id, c?.fournisseurId, tel),
+            dossierId: c?.dossierId,
+            moiId: compte.id,
+            autreId: f?.id,
+            autreNom: nomF || tel || 'Fournisseur',
+            mode: 'sms',
+            texteInitial: `Résumé à confirmer : ${c?.resume.objet ?? ''} · ${c?.resume.prix ?? ''}`,
+          }}
+          onFermer={() => setContact(false)}
+        />
+      )}
     </div>
   );
 }

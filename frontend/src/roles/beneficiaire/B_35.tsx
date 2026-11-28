@@ -9,7 +9,10 @@ import imgIcFolder from '../../assets/figma/ic-folder-6fc4b70a.svg';
 import imgIcPlus from '../../assets/figma/ic-plus-d6e3ecc2.svg';
 import imgIcPath from '../../assets/figma/ic-path-6c0e6164.svg';
 import imgIcUser from '../../assets/figma/ic-user-1c4bad51.svg';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ContactDansApp } from '../../components/ui/ContactDansApp';
+import { filAvant } from '../../services/contact';
 import { useActions } from '../../app/actions';
 import { useSessionApp } from '../../app/sessionContext';
 import { demandeService } from '../../services/demande';
@@ -27,12 +30,11 @@ export default function B35ProfilFournisseurIOs() {
   const navigate = useNavigate();
   const { etat, compte } = useSessionApp();
   const f = etat.comptes.find((c) => c.id === courantService.fournisseur() && c.role === 'fournisseur');
+  const [contact, setContact] = useState<'appel' | 'sms' | null>(null);
   const contacter = (moyen: 'tel' | 'sms') => {
     if (!f || !compte) return navigate('/beneficiaire/b-33');
-    // le fournisseur contacté devient celui du devis de la demande en cours
     demandeService.ecrire(compte.id, { fournisseurId: f.id, fournisseurExterneTel: undefined });
-    window.open(`${moyen}:${f.telephone}`, '_self');
-    navigate(demandeService.lire(compte.id).objet ? '/beneficiaire/b-20' : '/beneficiaire/b-37');
+    setContact(moyen === 'tel' ? 'appel' : 'sms');
   };
   useActions({ '200:4856': () => contacter('tel'), '200:4858': () => contacter('sms') });
   return (
@@ -154,6 +156,18 @@ export default function B35ProfilFournisseurIOs() {
         </div>
       </div>
       <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] items-center justify-center relative shrink-0 w-[393px]" />
+      {contact && compte && f && (
+        <ContactDansApp
+          cible={{
+            fil: filAvant(compte.id, f.id),
+            moiId: compte.id,
+            autreId: f.id,
+            autreNom: f.nomFournisseur || f.structure || `${f.prenom} ${f.nom}`,
+            mode: contact,
+          }}
+          onFermer={() => setContact(null)}
+        />
+      )}
     </div>
   );
 }

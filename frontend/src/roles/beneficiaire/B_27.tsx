@@ -13,7 +13,9 @@ import { useNavigate } from 'react-router-dom';
 import { useActions } from '../../app/actions';
 import { useSessionApp } from '../../app/sessionContext';
 import { courantService } from '../../services/courant';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { ContactDansApp } from '../../components/ui/ContactDansApp';
+import { filAvant } from '../../services/contact';
 import { afficherTel } from '../../services/format';
 import { demandeService } from '../../services/demande';
 import { dossierBeneficiaire } from '../../services/vues';
@@ -30,22 +32,17 @@ export default function B27ContacterLeFournisseurIOs() {
   const navigate = useNavigate();
   const { etat, compte } = useSessionApp();
   const d = compte ? dossierBeneficiaire(etat, compte.id, courantService.dossier()) : undefined;
-  const ouvrirSms = (tel?: string, texte?: string) => {
-    if (tel) window.open(`sms:${tel}${texte ? `?body=${encodeURIComponent(texte)}` : ''}`, '_self');
-  };
   const b = demandeService.lire(compte?.id ?? '');
   const fid = b.fournisseurId ?? d?.fournisseurId ?? courantService.fournisseur();
   const f = etat.comptes.find((c) => c.id === fid && c.role === 'fournisseur');
   const tel = f?.telephone ?? b.fournisseurExterneTel ?? d?.fournisseurExterneTel;
+  const [contact, setContact] = useState<'appel' | 'sms' | null>(null);
   useEffect(() => {
     if (compte && !tel) navigate('/beneficiaire/b-33', { replace: true });
   }, [compte, tel, navigate]);
   useActions({
-    '200:4652': () => tel && window.open(`tel:${tel}`, '_self'),
-    '200:4654': () => {
-      ouvrirSms(tel);
-      navigate('/beneficiaire/b-37');
-    },
+    '200:4652': () => tel && setContact('appel'),
+    '200:4654': () => tel && setContact('sms'),
   });
   return (
     <div className="bg-[var(--role\/page-bg,#f4f0fa)] content-stretch flex flex-col items-start relative size-full" data-node-id="95:812" data-name="B-27 · Contacter le fournisseur · iOS">
@@ -166,6 +163,19 @@ export default function B27ContacterLeFournisseurIOs() {
         </div>
       </div>
       <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] items-center justify-center relative shrink-0 w-[393px]" />
+      {contact && compte && (
+        <ContactDansApp
+          cible={{
+            fil: d?.id ?? filAvant(compte.id, f?.id, tel),
+            dossierId: d?.id,
+            moiId: compte.id,
+            autreId: f?.id,
+            autreNom: f ? (f.nomFournisseur || f.structure || `${f.prenom} ${f.nom}`) : (tel ?? 'Fournisseur'),
+            mode: contact,
+          }}
+          onFermer={() => setContact(null)}
+        />
+      )}
     </div>
   );
 }

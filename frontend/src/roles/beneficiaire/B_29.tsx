@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { SaisieTexte } from '../../components/ui/Saisie';
 import { demandeService } from '../../services/demande';
 import { echangeService, lireCible, proposerResume, refBeneficiaire } from '../../services/echange';
+import { contactService, filAvant } from '../../services/contact';
 import { formatFcfa } from '../../services/format';
 
 function PwaV2IndicateurDaccueilIOs({ className }: { className?: string }) {
@@ -56,8 +57,14 @@ export default function B29ResumeARelireIOs() {
       if (!c && ref.startsWith('b:')) demandeService.ecrire(compte.id, {});
       echangeService.rediger(ref, { objet: v.objet.trim(), prix: v.prix.trim() });
       echangeService.demanderConfirmation(ref);
-      if (!c?.fournisseurId && c?.fournisseurExterneTel)
-        window.open(`sms:${c.fournisseurExterneTel}?body=${encodeURIComponent(`TrustFund · résumé à confirmer : ${v.objet.trim()} · ${v.prix.trim()}`)}`, '_self');
+      if (c?.fournisseurId || c?.fournisseurExterneTel)
+        contactService.envoyerSms({
+          fil: c.dossierId ?? filAvant(compte.id, c.fournisseurId, c.fournisseurExterneTel),
+          dossierId: c.dossierId,
+          deId: compte.id,
+          versId: c.fournisseurId,
+          texte: `Résumé à confirmer : ${v.objet.trim()} · ${v.prix.trim()}`,
+        });
       setEdition(false);
       navigate('/beneficiaire/b-30');
     },

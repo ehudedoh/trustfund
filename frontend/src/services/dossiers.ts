@@ -10,6 +10,7 @@ import type {
 import { librePourEngager, mouvementVersement, soldeDe } from './caisse';
 import { formatDateFr, formatFcfa, genererRefSolana, nouvelId, raccourcirHash } from './format';
 import { publierNotification } from './notifsNavigateur';
+import { rattacherEchanges } from './contact';
 import { lireEtat, mettreAJourEtat } from './stockage';
 
 function pushHist(e: ReturnType<typeof lireEtat>, entry: EntreeHistorique) {
@@ -106,7 +107,11 @@ export const dossiersService = {
           });
         }
       }
-      return { ...e, dossiers: [dossier, ...e.dossiers] };
+      return {
+        ...e,
+        dossiers: [dossier, ...e.dossiers],
+        echanges: rattacherEchanges(e, input.beneficiaireId, input.fournisseurId, input.fournisseurExterneTel, id),
+      };
     });
     return dossier;
   },

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { SuiviLivraison } from '../../services/vues';
 import { ecouterPosition, lirePosition, vehiculeLivraison } from '../../services/localisation';
 import { CarteLive } from './CarteLive';
+import { LivraisonFaite } from './LivraisonFaite';
 
 const ACTION: Record<SuiviLivraison['phase'], string> = {
   preparation: 'Je prends ce colis',
@@ -17,8 +18,29 @@ const STATUT: Record<SuiviLivraison['phase'], string> = {
   livree: 'Livré',
 };
 
-/** Une livraison du fournisseur : le colis, le trajet, et le choix de le prendre. */
-export function CarteColisFournisseur({ suivi, onPrendre }: { suivi: SuiviLivraison; onPrendre: () => void }) {
+/** Une livraison du fournisseur. Terminée : une coche, sans carte. */
+export function CarteColisFournisseur({
+  suivi,
+  onPrendre,
+  onContacter,
+}: {
+  suivi: SuiviLivraison;
+  onPrendre: () => void;
+  onContacter?: (mode: 'appel' | 'sms') => void;
+}) {
+  if (suivi.phase === 'livree') return <LivraisonFaite suivi={suivi} />;
+  return <ColisEnCours suivi={suivi} onPrendre={onPrendre} onContacter={onContacter} />;
+}
+
+function ColisEnCours({
+  suivi,
+  onPrendre,
+  onContacter,
+}: {
+  suivi: SuiviLivraison;
+  onPrendre: () => void;
+  onContacter?: (mode: 'appel' | 'sms') => void;
+}) {
   const personne = useSyncExternalStore(ecouterPosition, lirePosition, lirePosition);
   const depart = suivi.depart.replace(/,?\s*Lomé$/i, '');
   const arrivee = suivi.arrivee.replace(/,?\s*Lomé$/i, '');
@@ -47,14 +69,20 @@ export function CarteColisFournisseur({ suivi, onPrendre }: { suivi: SuiviLivrai
           <p className="truncate text-[14px] font-semibold text-[#111827]">{trajet}</p>
           <p className="truncate text-[12px] text-[#78716C]">{suivi.partenaire.nom} · {suivi.montant}</p>
         </div>
+        {onContacter && (
+          <div className="grid grid-cols-2 gap-[8px]">
+            <button type="button" onClick={() => onContacter('sms')} className="flex h-[40px] items-center justify-center rounded-full border border-[#E7E5E4] text-[13px] font-semibold text-[#111827]">
+              Message
+            </button>
+            <button type="button" onClick={() => onContacter('appel')} className="flex h-[40px] items-center justify-center rounded-full bg-[#6D28D9] text-[13px] font-semibold text-white">
+              Appeler
+            </button>
+          </div>
+        )}
         <button
           type="button"
           onClick={onPrendre}
-          className={`flex h-[44px] w-full items-center justify-center rounded-full text-[14px] font-semibold ${
-            suivi.phase === 'livree'
-              ? 'border border-[#E7E5E4] bg-white text-[#111827]'
-              : 'bg-[#111827] text-white'
-          }`}
+          className="flex h-[44px] w-full items-center justify-center rounded-full bg-[#111827] text-[14px] font-semibold text-white"
         >
           {ACTION[suivi.phase]}
         </button>

@@ -47,7 +47,7 @@ export function cibleNotif(role: Role, n: NotificationLocale): string {
   if (t === 'Litige ouvert' || t === 'Litige tranché') return '/financier/fi-28';
   if (t === 'Décaissement confirmé') return '/financier/fi-20';
   if (t === 'Recharge enregistrée') return '/financier/recharger';
-  if (t === 'Preuve livrée') return '/financier/fi-24';
+  if (t === 'Preuve livrée') return '/financier/recap';
   return '/financier/fi-21';
 }
 
