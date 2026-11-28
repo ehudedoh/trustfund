@@ -18,8 +18,10 @@ import { PhotoProfil } from '../../components/ui/PhotoProfil';
 import { LogoMarque } from '../../components/ui/LogoMarque';
 import { BadgeNotif, notifsNonLues } from '../../components/ui/BadgeNotif';
 import { initiales } from '../../services/format';
-import { boutiqueFournisseur, majuscules } from '../../services/vues';
+import { boutiqueFournisseur, colisFournisseur, majuscules, type PhaseLivraison } from '../../services/vues';
 import { EtatVide } from '../../components/ui/EtatVide';
+import { CarteColisFournisseur } from '../../components/ui/CarteColisFournisseur';
+import { courantService } from '../../services/courant';
 
 function PwaV2IndicateurDaccueilIOs({ className }: { className?: string }) {
   return (
@@ -42,7 +44,13 @@ export default function F20AccueilIOs() {
   const { etat, compte } = useSessionApp();
   const ini = initiales(compte?.prenom ?? '', compte?.nom ?? '');
   const bout = compte ? boutiqueFournisseur(etat, compte) : { ventes: '0 FCFA', ligne: '', largeur: 0, commandes: [] };
+  const colis = compte ? colisFournisseur(etat, compte) : [];
   const nNonLues = notifsNonLues(etat.notifications, compte?.id);
+  const prendre = (id: string, phase: PhaseLivraison) => {
+    courantService.ouvrirDossier(id);
+    courantService.maj({ resume: `d:${id}` });
+    navigate(phase === 'livree' ? '/fournisseur/f-30' : '/fournisseur/f-25');
+  };
   useActions({
     '143:922': () => navigate('/fournisseur/compte/informations'),
     '143:913': () => navigate('/fournisseur/f-33'),
@@ -152,33 +160,13 @@ export default function F20AccueilIOs() {
             </p>
           </div>
         </div>
-        <p className="[word-break:break-word] font-logo font-bold lh-auto relative shrink-0 text-[16px] text-[color:var(--color\/text,#111827)] whitespace-nowrap" data-node-id="143:959">
-          Commandes récentes
+        <p className="[word-break:break-word] font-logo font-bold lh-auto relative shrink-0 text-[16px] text-[color:var(--color\/text,#111827)] whitespace-nowrap">
+          Vos colis
         </p>
-        {bout.commandes.length === 0 && (<EtatVide titre="Aucune commande pour l’instant" texte="Les commandes de vos clients apparaîtront ici." bouton="Compléter ma boutique" onClick={() => navigate('/fournisseur/compte/informations')} />)}
-{bout.commandes.map((it) => (<div key={it.id} className="bg-[var(--color\/surface,white)] content-stretch flex items-center justify-between overflow-clip px-[20px] py-[16px] relative rounded-[20px] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.05)] shrink-0 w-full" data-node-id="143:960" data-name="Ligne · TF-2026-0142  ·  Semences tomate">
-          <div className="[word-break:break-word] content-stretch flex flex-[1_0_0] flex-col gap-[2px] items-start lh-auto min-w-px not-italic overflow-clip relative" data-node-id="143:961" data-name="Frame">
-            <p className="font-sans font-semibold min-w-full relative shrink-0 text-[14px] text-[color:var(--color\/text,#111827)] w-[min-content] whitespace-pre-wrap" data-node-id="143:962">{it.titre}</p>
-            <p className="font-sans font-normal relative shrink-0 text-[12px] text-[color:var(--color\/text-muted,#4b5563)] whitespace-pre" data-node-id="143:963">{it.detail}</p>
-          </div>
-          {it.statut === 'À préparer' ? (<div className="bg-[#fff1e0] content-stretch flex items-center justify-center px-[10px] py-[4px] relative rounded-[999px] shrink-0" data-node-id="242:9994" data-name="Badge · À préparer">
-            <p className="[word-break:break-word] font-sans font-semibold lh-auto not-italic relative shrink-0 text-[#b45309] text-[12px] whitespace-nowrap" data-node-id="I242:9994;241:9973">
-              À préparer
-            </p>
-          </div>) : it.statut === 'En route' ? (<div className="bg-[#fff1e0] content-stretch flex items-center justify-center px-[10px] py-[4px] relative rounded-[999px] shrink-0" data-node-id="242:9996" data-name="Badge · En route">
-            <p className="[word-break:break-word] font-sans font-semibold lh-auto not-italic relative shrink-0 text-[#b45309] text-[12px] whitespace-nowrap" data-node-id="I242:9996;241:9973">
-              En route
-            </p>
-          </div>) : it.statut === 'Livrée' ? (<div className="bg-[var(--color\/badge-positive-bg,#ede7f6)] content-stretch flex items-center justify-center px-[10px] py-[4px] relative rounded-[999px] shrink-0" data-node-id="242:9998" data-name="Badge · Livrée">
-            <p className="[word-break:break-word] font-sans font-semibold lh-auto not-italic relative shrink-0 text-[12px] text-[color:var(--color\/badge-positive-text,#5b21b6)] whitespace-nowrap" data-node-id="I242:9998;241:9971">
-              Livrée
-            </p>
-          </div>) : (<div className="bg-[var(--color\/badge-positive-bg,#ede7f6)] content-stretch flex items-center justify-center px-[10px] py-[4px] relative rounded-[999px] shrink-0" data-node-id="242:10000" data-name="Badge · Payée">
-            <p className="[word-break:break-word] font-sans font-semibold lh-auto not-italic relative shrink-0 text-[12px] text-[color:var(--color\/badge-positive-text,#5b21b6)] whitespace-nowrap" data-node-id="I242:10000;241:9971">
-              Payée
-            </p>
-          </div>)}
-        </div>))}
+        {colis.length === 0 && (<EtatVide titre="Aucun colis pour l’instant" texte="Les colis à prendre et les livraisons déjà faites apparaîtront ici." bouton="Compléter ma boutique" onClick={() => navigate('/fournisseur/compte/informations')} />)}
+        {colis.map((s) => (
+          <CarteColisFournisseur key={s.dossierId} suivi={s} onPrendre={() => prendre(s.dossierId, s.phase)} />
+        ))}
       </div>
       <div className="content-stretch flex h-[68px] items-end justify-center pb-[4px] px-[20px] relative shrink-0 w-[393px]" data-node-id="143:965" data-name="PWA v2 / Tab bar Fournisseur / Accueil">
         <div className="bg-[var(--color\/surface,white)] content-stretch flex h-[64px] items-center justify-between overflow-clip px-[10px] relative rounded-[24px] shadow-[0px_8px_24px_0px_rgba(15,10,26,0.08)] shrink-0 w-[361px]" data-node-id="I143:965;239:11391" data-name="Pilule nav">

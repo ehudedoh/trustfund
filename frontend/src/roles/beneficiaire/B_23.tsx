@@ -80,11 +80,6 @@ export default function B23SuiviDuDossierIOs() {
                 labelSuivre="Voir le dossier"
                 onSuivre={() => { courantService.ouvrirDossier(d.id); navigate('/beneficiaire/b-24'); }}
                 onConstater={() => { courantService.ouvrirDossier(d.id); navigate('/beneficiaire/b-31'); }}
-                onPreuve={(cle) => {
-                  courantService.ouvrirDossier(d.id);
-                  if (cle === 'photo') navigate('/beneficiaire/b-31');
-                  else if (cle === 'recu') navigate('/beneficiaire/b-42');
-                }}
                 onAppeler={
                   livraison.partenaire.telephone
                     ? () => window.open(`tel:${livraison.partenaire.telephone}`, '_self')

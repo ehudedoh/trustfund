@@ -112,7 +112,6 @@ export function dossiersAccueilBeneficiaire(etat: EtatLocal, compte: Compte): {
 }
 
 export type PhaseLivraison = 'preparation' | 'en_route' | 'a_constater' | 'livree';
-export type PreuveLivraison = 'photo' | 'position' | 'heure' | 'recu';
 
 /** Quartiers / zones de référence à Lomé (TG). */
 export const QUARTIERS_LOME = [
@@ -142,21 +141,19 @@ export interface SuiviLivraison {
   enDirect: boolean;
   /** Aperçu démo Lomé (pas un vrai dossier). */
   apercu?: boolean;
-  /** Minutes de base pour l’ETA live (Africa/Lome). */
+  /** Conservé pour le calcul interne. L’écran ne montre plus de compte à rebours. */
   minutesBase: number;
-  /** Ancre ISO pour décrémenter l’ETA. */
+  /** Ancre ISO du dossier. */
   ancreEta: string;
-  /** Libellé principal : « Arrivée prévue · 25 min » */
+  /** Statut court, sans heure estimée. */
   eta: string;
-  /** Précision sous l’heure d’arrivée. */
+  /** Précision du statut. */
   etaDetail: string;
-  /** Heure d’arrivée prévue à Lomé, ex. « 16:42 ». */
+  /** Heure enregistrée, ou « — » tant que rien n’est figé. */
   heureArrivee: string;
   etapeCourante: string;
   partenaire: { nom: string; telephone?: string; photoId?: string; ini: string };
   etapes: { cle: PhaseLivraison; label: string; fait: boolean; courant: boolean }[];
-  /** Preuve de livraison : photo, position, horodatage, reçu. */
-  preuves: { cle: PreuveLivraison; label: string; fait: boolean; courant: boolean }[];
 }
 
 /** Raccourcit un libellé de lieu togolais pour l’UI. */
@@ -167,8 +164,8 @@ export function lieuCourtLome(brut: string | undefined, repli: string): string {
   return premier || repli;
 }
 
-/** ETA live fuseau Africa/Lome — minutes restantes + heure d’arrivée. */
-export function etaLiveLome(minutesBase: number, ancreIso: string, phase: PhaseLivraison): {
+/** Statut de livraison, sans minute ni heure estimée. */
+export function etaLiveLome(_minutesBase: number, _ancreIso: string, phase: PhaseLivraison): {
   minutes: number;
   heure: string;
   eta: string;
@@ -176,48 +173,33 @@ export function etaLiveLome(minutesBase: number, ancreIso: string, phase: PhaseL
 } {
   if (phase === 'preparation') {
     return {
-      minutes: minutesBase,
+      minutes: 0,
       heure: '—',
-      eta: 'Départ à planifier',
-      etaDetail: 'La commande est encore chez le fournisseur (Lomé)',
+      eta: 'Chez le fournisseur',
+      etaDetail: 'La commande est préparée à Lomé',
     };
   }
   if (phase === 'a_constater') {
-    const maintenant = new Date().toLocaleTimeString('fr-FR', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Africa/Lome',
-    });
     return {
       minutes: 0,
-      heure: maintenant,
-      eta: 'Arrivé — confirmez',
-      etaDetail: 'Livreur sur place · constatez la réception',
+      heure: '—',
+      eta: 'À confirmer',
+      etaDetail: 'Le coursier est sur place',
     };
   }
   if (phase === 'livree') {
     return {
       minutes: 0,
-      heure: heureLome(ancreIso),
-      eta: 'Livraison confirmée',
-      etaDetail: 'Preuve enregistrée · heure de Lomé',
+      heure: '—',
+      eta: 'Livré',
+      etaDetail: 'Merci pour votre confiance',
     };
   }
-
-  const ancre = Number.isFinite(Date.parse(ancreIso)) ? Date.parse(ancreIso) : Date.now();
-  const ecoule = Math.max(0, Math.floor((Date.now() - ancre) / 60_000));
-  const minutes = Math.max(1, minutesBase - ecoule);
-  const arrivee = new Date(Date.now() + minutes * 60_000);
-  const heure = arrivee.toLocaleTimeString('fr-FR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Africa/Lome',
-  });
   return {
-    minutes,
-    heure,
-    eta: `Arrivée prévue · ${minutes} min`,
-    etaDetail: `En direct · Lomé (GMT) · vers ${heure}`,
+    minutes: 0,
+    heure: '—',
+    eta: 'Suivi en direct',
+    etaDetail: 'Le coursier se déplace vers vous',
   };
 }
 
@@ -226,13 +208,6 @@ const LABELS_PHASE: Record<PhaseLivraison, string> = {
   en_route: 'En route',
   a_constater: 'À constater',
   livree: 'Livré',
-};
-
-const PREUVE_LABELS: Record<PreuveLivraison, string> = {
-  photo: 'Photo',
-  position: 'Position',
-  heure: 'Heure',
-  recu: 'Reçu',
 };
 
 function construireSuivi(opts: {
@@ -252,12 +227,6 @@ function construireSuivi(opts: {
   const ordre: PhaseLivraison[] = ['preparation', 'en_route', 'a_constater', 'livree'];
   const idx = ordre.indexOf(phase);
   const live = etaLiveLome(opts.minutesBase, opts.ancreEta, phase);
-  const preuvesFaites: Record<PreuveLivraison, boolean> = {
-    photo: phase === 'livree',
-    position: phase === 'a_constater' || phase === 'livree',
-    heure: phase === 'livree',
-    recu: phase === 'livree',
-  };
   return {
     dossierId: opts.dossierId,
     objet: opts.objet,
@@ -280,12 +249,6 @@ function construireSuivi(opts: {
       label: LABELS_PHASE[cle],
       fait: i < idx || (phase === 'livree' && i <= idx),
       courant: i === idx,
-    })),
-    preuves: (['photo', 'position', 'heure', 'recu'] as PreuveLivraison[]).map((cle) => ({
-      cle,
-      label: PREUVE_LABELS[cle],
-      fait: preuvesFaites[cle],
-      courant: false,
     })),
   };
 }
@@ -427,6 +390,47 @@ export function boutiqueFournisseur(etat: EtatLocal, compte: Compte) {
     largeur: dossiers.length ? Math.round((livrees / dossiers.length) * 100) : 0,
     commandes,
   };
+}
+
+/** Colis du fournisseur : ceux à prendre d’abord, puis les livraisons déjà faites. */
+export function colisFournisseur(etat: EtatLocal, compte: Compte): SuiviLivraison[] {
+  const rang = (e: Dossier['etape']) => (e === 'livre' || e === 'cloture' ? 1 : 0);
+  return etat.dossiers
+    .filter((d) => d.fournisseurId === compte.id && !d.refus)
+    .slice()
+    .sort((a, b) => rang(a.etape) - rang(b.etape) || b.creeLe.localeCompare(a.creeLe))
+    .map((d) => {
+      const benef = etat.comptes.find((c) => c.id === d.beneficiaireId);
+      const phase: PhaseLivraison =
+        d.etape === 'livre' || d.etape === 'cloture' ? 'livree'
+        : d.etape === 'paye' ? 'en_route'
+        : 'preparation';
+      const depart = lieuCourtLome(compte.zoneIntervention || compte.ville, 'Tokoin');
+      const arrivee = lieuCourtLome(d.quartier || benef?.ville, 'Lomé');
+      const nom = benef
+        ? (`${benef.prenom} ${benef.nom}`.trim() || benef.structure || 'Client')
+        : 'Client';
+      const ini = benef
+        ? `${(benef.prenom[0] ?? 'C').toUpperCase()}${(benef.nom[0] ?? '').toUpperCase()}`
+        : 'C';
+      return construireSuivi({
+        dossierId: d.id,
+        objet: d.objet,
+        quartier: d.quartier || benef?.ville || 'Lomé',
+        depart: depart.includes('Lomé') ? depart : `${depart}, Lomé`,
+        arrivee: arrivee.includes('Lomé') ? arrivee : `${arrivee}, Lomé`,
+        montant: formatFcfa(d.montantValide ?? d.montantDemande),
+        phase,
+        ancreEta: d.creeLe,
+        minutesBase: phase === 'en_route' ? 25 : 10,
+        partenaire: {
+          nom,
+          telephone: benef?.telephone,
+          photoId: benef?.photoProfilId,
+          ini,
+        },
+      });
+    });
 }
 
 const MOIS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];

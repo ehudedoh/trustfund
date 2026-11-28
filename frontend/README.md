@@ -99,6 +99,105 @@ on crée ses comptes soi-même. Pour repartir de zéro : `window.trustfund.reini
 `definirScore(dossier, tranche, score)`, `definirConversion(dossier, {source, taux, date})`,
 `traiterLitige(dossier, décision)`, `reinitialiser()`.
 
+## Où brancher le backend
+
+Aucun clic n’appelle de serveur. Les écrans (`src/auth/`, `src/roles/`) ne font qu’appeler
+les services de `src/services/`. Ces services écrivent dans le navigateur
+(`stockage.ts`, clé `localStorage` `trustfund.etat.v1` ; photos dans IndexedDB via `idb.ts`).
+
+Pour associer le backend : **ne pas ajouter de `fetch` dans les écrans**. Remplacer
+la fonction citée dans le tableau. Le nom de l’écran est le fichier (`B_18.tsx` = écran B-18).
+Tant que la fonction n’est pas remplacée, l’action reste locale et les autres téléphones
+ne voient rien.
+
+`courant.ts` (dossier ouvert à l’écran), `vues.ts` et `format.ts` (affichage),
+le dessin du PDF dans `recu.ts` restent dans le navigateur : ils lisent des données
+qui viendront de l’API.
+
+### Compte, SMS, session
+
+| Clic | Écran | Fonction à remplacer par le backend |
+|---|---|---|
+| Envoyer le formulaire d’inscription | B-07, F-07, FI-07 | `smsService.envoyer` — vrai SMS, le code ne doit plus être `123456` ni visible dans la console (`sms.ts`) |
+| Vérifier le code, renvoyer | B-09, B-10, F-09, F-10, FI-09, FI-10 | `smsService.verifier` — le serveur confirme ou refuse, le front ne connaît plus le code |
+| Créer le compte (PIN confirmé) | B-13, F-13, FI-13 | `comptesService.finaliserInscription` — compte, téléphone, PIN. Le hash du PIN (`pin.ts`) doit être vérifié côté serveur |
+| Continuer avec Google | B-05, B-06, B-07, B-16, F-07, F-18, FI-07, FI-16 | `google.ts` parle déjà à Google. Ensuite `comptesService.memoriserGoogle`, `parGoogle`, `parEmail` : le serveur doit vérifier le jeton et créer ou retrouver le compte |
+| Connexion (numéro) | B-16, F-18, FI-16 | `sessionService.connexion` |
+| Valider le PIN | B-17, F-19, FI-17 | `sessionService.validerPin` |
+| PIN oublié, changer le numéro | mêmes écrans SMS | `smsService` + `comptesService` (flux `inscription`, `oubli`, `changement` dans `flux.ts`) |
+| Se déconnecter | B-41, F-38, FI-30 | `sessionService.deconnexion` — jeton de session à invalider |
+| Enregistrer Mes informations, photo | `/compte/informations` | `comptesService.majCompte` + photo (`idb.ts`, aujourd’hui IndexedDB) |
+| Changer le code PIN | `/compte/pin` | `comptesService` (PIN actuel puis nouveau), vérifiés par le serveur |
+
+### Bénéficiaire — demande, échange, livraison
+
+| Clic | Écran | Fonction à remplacer par le backend |
+|---|---|---|
+| Rédiger la demande (brouillon) | B-19 → B-21 | `demandeService.ecrire` — peut rester local jusqu’à l’envoi |
+| Envoyer la demande | B-22 | `demandeService.envoyer` → `dossiersService.creer`. Le financier et le fournisseur doivent recevoir le dossier |
+| Chercher un fournisseur, filtrer | B-34, B-33, B-35 | `comptesService.annuaire` |
+| Fournisseur sans compte (numéro seul) | B-28 | `dossiersService.creer` avec `fournisseurExterneTel` |
+| Rédiger le résumé, demander confirmation | B-29, B-30 | `echangeService.rediger`, `echangeService.demanderConfirmation` — notification au fournisseur |
+| Joindre une photo (devis, parcelle, complément) | B-20, B-36 | `preuvesService.capturer` — aujourd’hui IndexedDB + faux envoi (`preuves.ts`, `setTimeout`). Vrai téléversement, file d’attente si hors ligne |
+| Complément fourni | B-25 | `dossiersService.fournirComplement` |
+| Constater la livraison | B-31 | `dossiersService.constaterLivraison` — clôture si toutes les tranches sont payées |
+| Ouvrir un litige | B-38 | `dossiersService.ouvrirLitige` — gèle le dossier, plus aucun versement |
+| Reçu PDF, « Voir sur Solana » | B-42 | données : `transactionsService` / `dossiersService`. Le PDF reste local (`recu.ts`). Le lien Solana : `solanaLocal.ts` (hash simulé) |
+
+### Fournisseur — commandes, preuves, retraits
+
+| Clic | Écran | Fonction à remplacer par le backend |
+|---|---|---|
+| Corriger l’inscription, adresse Solana | F-21, F-22 | `comptesService.majCompte` |
+| Liste des commandes, confirmer | F-24, F-25 | `dossiersService.pourFournisseur`, `echangeService.confirmer` |
+| Signaler un désaccord | F-35 | `echangeService.signalerDesaccord` |
+| Photographier, vérifier, envoyer la preuve | F-26, F-27, F-29 | `preuvesService.capturer` puis envoi réel. F-28 : la file hors ligne doit repartir au retour du réseau (`preuvesService`, `navigator.onLine`) |
+| Répondre au litige | F-36 | `dossiersService.repondreLitige` |
+| Retirer le solde (Flooz, T-Money) | écran Retirer | `caisseService.retirer` — aujourd’hui une ligne dans le livre local, aucun virement |
+| Reçu des fonds | F-32, F-39 | même reçu que B-42 ; hash Solana simulé dans `solanaLocal.ts` |
+
+### Financier — revue, caisse, versement
+
+| Clic | Écran | Fonction à remplacer par le backend |
+|---|---|---|
+| Liste à examiner, détail | FI-19, FI-21, FI-29 | `dossiersService.aExaminer`, `dossiersService.parId` |
+| Refuser | FI-22 | `dossiersService.refuser` |
+| Demander un complément | depuis l’examen | `dossiersService.demanderComplement` |
+| Fixer les tranches | FI-23 | `dossiersService.validerEtFixerTranches` — engage le solde (`caisse.ts`, `librePourEngager`) |
+| Score (seuil 80 %) | FI-26 | `dossiersService.definirScore` — aujourd’hui saisi à la main (`window.trustfund.definirScore`) |
+| Taux de conversion | outil démo | `dossiersService.definirConversion` |
+| Autoriser / confirmer le paiement | FI-24, FI-27 | `dossiersService.autoriserVersement` puis `escrowService.releaseTranche` (`solanaLocal.ts`). Le hash et le séquestre sont faux |
+| Recharger le compte (Flooz, T-Money, virement) | écran Recharger | `caisseService.recharger` — la référence est tapée à la main, aucun opérateur n’est appelé |
+| Dossier gelé | FI-28 | lecture de `dossier.litige` ; le versement doit être refusé par le serveur, pas seulement par l’écran |
+| Analytique | FI-31 | `analytiqueFinancier` dans `vues.ts` calcule sur l’historique local. Les montants doivent venir des vrais décaissements |
+| Notifications | B-32, F-33, FI-25, F-40 | `notificationsService` est une liste locale. Pas de Web Push : `notifsNavigateur.ts` ne fait qu’une notification du navigateur sur cet appareil |
+
+### Administration (pas encore un rôle de l’application)
+
+Écran `src/roles/commun/Admin.tsx` et, en `npm run dev` seulement, `window.trustfund` (`demo.ts`).
+Ces actions doivent devenir des routes réservées à un administrateur :
+
+| Action | Fonction |
+|---|---|
+| Valider un fournisseur | `comptesService.validerFournisseur` |
+| Refuser un fournisseur | `comptesService.refuserFournisseur` |
+| Suspendre / réactiver un compte | `comptesService.suspendre`, `comptesService.reactiver` |
+| Trancher un litige | `dossiersService.traiterLitige` |
+| Effacer les données | `reinitialiserEtat` + `idbVider` — outil local, pas une route publique |
+
+### Solana (tout est simulé dans `solanaLocal.ts`)
+
+| Besoin | Fonction actuelle |
+|---|---|
+| Solde du séquestre | `escrowService.getBalance` |
+| Débloquer une tranche | `escrowService.releaseTranche` |
+| Adresse du portefeuille, signature | `walletService.getAddress`, `walletService.signMessage` |
+| Liste et confirmation d’un paiement | `paymentsService.listTransactions`, `paymentsService.confirmPayment` |
+| Référence affichée (« Voir sur Solana », « Ouvrir l’explorateur ») | `genererRefSolana` dans `format.ts` — chaîne locale, pas une transaction |
+
+Les contrats d’interface sont déjà dans `src/services/types.ts` (`EscrowService`, `WalletService`, `PaymentsService`).
+Le backend (ou le client Solana) doit fournir ces trois services ; `solanaLocal.ts` est le remplacement à retirer.
+
 ## Écrans et routes
 
 La route `/` ouvre le splash (B-01) s'il n'y a encore aucun compte ; sinon l'écran de connexion du dernier rôle utilisé (ou directement l'accueil si la session est ouverte).
@@ -235,9 +334,10 @@ La route `/` ouvre le splash (B-01) s'il n'y a encore aucun compte ; sinon l'éc
 ## Limites connues
 
 - Mode clair uniquement (le mode sombre de la maquette n'est pas encore fait).
-- SMS et Solana sont simulés (code dans la console, références générées localement) : « Voir sur Solana » et
-  « Ouvrir l'explorateur » ouvrent le reçu, pas un explorateur réel.
-- Pas de vraies notifications Web Push (il faudrait le serveur) : F-40 montre les notifications reçues dans l'application.
+- SMS, caisse, preuves, notifications et Solana restent dans le navigateur. La section
+  **Où brancher le backend** indique, clic par clic, la fonction de `src/services/` à remplacer.
+- « Voir sur Solana » et « Ouvrir l'explorateur » ouvrent le reçu, pas un explorateur réel.
+- Pas de vraies notifications Web Push : F-40 montre les notifications reçues dans l'application.
 - Le statut de commande « En route » (F-24) n'a pas d'action qui le déclenche dans le cahier des charges : il n'est pas affiché.
 - Pas de version Android séparée : l'écran iOS de 393 px est mis à l'échelle sur tout téléphone.
 

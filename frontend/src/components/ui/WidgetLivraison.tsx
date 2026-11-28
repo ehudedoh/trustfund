@@ -1,24 +1,8 @@
-import { useEffect, useId, useState } from 'react';
-import imgPinLoc from '../../assets/figma/pwa-v2-ic-pin-8287c7de.svg';
-import type { PreuveLivraison, SuiviLivraison } from '../../services/vues';
-import { etaLiveLome } from '../../services/vues';
+import { useEffect, useId, useState, useSyncExternalStore } from 'react';
+import type { SuiviLivraison } from '../../services/vues';
+import { distanceMetres, ecouterPosition, lieuVersPoint, lirePosition, vehiculeLivraison } from '../../services/localisation';
+import { CarteLive } from './CarteLive';
 import { PhotoProfil } from './PhotoProfil';
-
-function pointBezier(t: number, p0: number, p1: number, p2: number, p3: number) {
-  const u = 1 - t;
-  return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
-}
-
-/** Colis courant sur le tracé en pointillés (haut de carte → pin d’arrivée). */
-function pointSurTrajet(progress: number) {
-  const t = Math.min(1, Math.max(0, progress));
-  if (t <= 0.5) {
-    const u = t / 0.5;
-    return { x: pointBezier(u, 58, 120, 150, 176), y: pointBezier(u, 78, 70, 110, 118) };
-  }
-  const u = (t - 0.5) / 0.5;
-  return { x: pointBezier(u, 176, 202, 250, 300), y: pointBezier(u, 118, 126, 150, 128) };
-}
 
 function IllustrationColis() {
   return (
@@ -70,112 +54,90 @@ function IconMessage() {
   );
 }
 
-function IconColis() {
+function MotionConfiance({ lieu }: { lieu: string }) {
+  const fillId = `tf-confirm-fill-${useId().replace(/:/g, '')}`;
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d="M12 3 21 8v8l-9 5-9-5V8l9-5Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      <path d="M12 13 21 8M12 13v9M12 13 3 8" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function IconPreuve({ cle }: { cle: PreuveLivraison }) {
-  if (cle === 'photo') {
-    return (
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1-1.6A1.5 1.5 0 0 1 10 3.6h4a1.5 1.5 0 0 1 1.3.8l1 1.6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-8Z" stroke="currentColor" strokeWidth="1.7" />
-        <circle cx="12" cy="12.2" r="3" stroke="currentColor" strokeWidth="1.7" />
-      </svg>
-    );
-  }
-  if (cle === 'position') {
-    return (
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10Z" stroke="currentColor" strokeWidth="1.7" />
-        <circle cx="12" cy="11" r="2" stroke="currentColor" strokeWidth="1.7" />
-      </svg>
-    );
-  }
-  if (cle === 'heure') {
-    return (
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.7" />
-        <path d="M12 8v4.2l2.6 1.6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d="M7 3.5h7l5 5V20a1.5 1.5 0 0 1-1.5 1.5h-10.5A1.5 1.5 0 0 1 5.5 20V5A1.5 1.5 0 0 1 7 3.5Z" stroke="currentColor" strokeWidth="1.7" />
-      <path d="M14 3.8V9h5" stroke="currentColor" strokeWidth="1.7" />
-      <path d="M8.5 14.2 11 16.5 15.8 11" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-/** Carte Lomé claire, rues, trajet en pointillés, pin d’arrivée. */
-function CarteTrajet({ phase, progressLive, filtreId }: { phase: SuiviLivraison['phase']; progressLive: number; filtreId: string }) {
-  const progress =
-    phase === 'preparation' ? 0.12
-    : phase === 'en_route' ? progressLive
-    : phase === 'a_constater' ? 0.92
-    : 1;
-  const { x, y } = pointSurTrajet(progress);
-
-  return (
-    <svg viewBox="0 0 360 210" className="absolute inset-0 size-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
-      <defs>
-        <filter id={filtreId} x="-40%" y="-40%" width="180%" height="180%">
-          <feDropShadow dx="0" dy="1" stdDeviation="1.2" floodColor="#1C1917" floodOpacity="0.25" />
-        </filter>
-      </defs>
-      <rect width="360" height="210" fill="#E8E2D6" />
-      <rect x="12" y="18" width="48" height="34" rx="6" fill="#DDD4C6" />
-      <rect x="78" y="14" width="64" height="28" rx="6" fill="#E4DCCE" />
-      <rect x="168" y="20" width="40" height="36" rx="6" fill="#D3C9B8" />
-      <rect x="228" y="16" width="70" height="26" rx="6" fill="#E4DCCE" />
-      <rect x="18" y="118" width="56" height="30" rx="6" fill="#E4DCCE" />
-      <rect x="196" y="124" width="62" height="28" rx="6" fill="#DDD4C6" />
-      <rect x="286" y="108" width="58" height="34" rx="6" fill="#D3C9B8" />
-      <path d="M0 72 H360 M0 148 H360" stroke="#F7F4EE" strokeWidth="16" />
-      <path d="M92 0 V210 M188 0 V210 M278 0 V210" stroke="#F7F4EE" strokeWidth="14" />
-      <path d="M0 72 H360 M0 148 H360" stroke="#CDBFA8" strokeWidth="1" strokeDasharray="3 8" />
-      <text x="14" y="66" fill="#8A7E6E" fontSize="8" fontFamily="system-ui,sans-serif">Bd du 13 Janvier</text>
-      <text x="198" y="144" fill="#8A7E6E" fontSize="8" fontFamily="system-ui,sans-serif">Route de Kpalimé</text>
-      <text x="104" y="108" fill="#8A7E6E" fontSize="8" fontFamily="system-ui,sans-serif">Tokoin</text>
-      <path
-        d="M58 78 C 120 70, 150 110, 176 118 S 250 150, 300 128"
-        fill="none"
-        stroke="#C4A484"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeDasharray="1.5 8"
-      />
-      <g filter={`url(#${filtreId})`}>
-        <circle cx="58" cy="78" r="6" fill="#111827" />
-        <circle cx="58" cy="78" r="2.4" fill="white" />
-      </g>
-      <g transform={`translate(${x} ${y})`} filter={`url(#${filtreId})`}>
-        {phase === 'en_route' && (
-          <circle r="16" fill="#111827" opacity="0.12">
-            <animate attributeName="r" values="10;18;10" dur="1.8s" repeatCount="indefinite" />
-            <animate attributeName="opacity" values="0.2;0.04;0.2" dur="1.8s" repeatCount="indefinite" />
-          </circle>
-        )}
-        <circle r="11" fill="#111827" />
-        <circle r="4" fill="white" />
-      </g>
-      <image href={imgPinLoc} x="290" y="104" width="22" height="22" />
-    </svg>
+    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-white px-[24px] text-center">
+      <div className="tf-confirm-stage" aria-hidden>
+        <svg viewBox="0 0 200 230" fill="none">
+          <defs>
+            <linearGradient id={fillId} x1="100" y1="64" x2="100" y2="136" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#8AF56E" />
+              <stop offset="0.46" stopColor="#43E43F" />
+              <stop offset="1" stopColor="#22C93A" />
+            </linearGradient>
+          </defs>
+          <g className="tf-spark" style={{ ['--x' as string]: '-54px', ['--y' as string]: '-58px', ['--rot' as string]: '-42deg', animationDelay: '0.26s' }}>
+            <g transform="translate(100 100)">
+              <line x1="-11" y1="0" x2="11" y2="0" stroke="#FFD62C" strokeWidth="5" strokeLinecap="round" />
+            </g>
+          </g>
+          <g className="tf-spark" style={{ ['--x' as string]: '0px', ['--y' as string]: '-68px', ['--rot' as string]: '8deg', animationDelay: '0.3s' }}>
+            <g transform="translate(100 100)">
+              <polygon points="0,-7 6.6,-2.2 4.1,6.4 -4.1,6.4 -6.6,-2.2" fill="#F65C53" />
+            </g>
+          </g>
+          <g className="tf-spark" style={{ ['--x' as string]: '56px', ['--y' as string]: '-46px', ['--rot' as string]: '34deg', animationDelay: '0.28s' }}>
+            <g transform="translate(100 100)">
+              <line x1="-11" y1="0" x2="11" y2="0" stroke="#FDA132" strokeWidth="5" strokeLinecap="round" />
+            </g>
+          </g>
+          <g className="tf-spark" style={{ ['--x' as string]: '-66px', ['--y' as string]: '22px', ['--rot' as string]: '0deg', animationDelay: '0.34s' }}>
+            <g transform="translate(100 100)">
+              <circle r="5.5" fill="#0D7EFC" />
+            </g>
+          </g>
+          <g className="tf-spark" style={{ ['--x' as string]: '54px', ['--y' as string]: '32px', ['--rot' as string]: '18deg', animationDelay: '0.36s' }}>
+            <g transform="translate(100 100)">
+              <rect x="-5.5" y="-5.5" width="11" height="11" rx="1.6" stroke="#72DD80" strokeWidth="2.2" />
+            </g>
+          </g>
+          <g className="tf-spark" style={{ ['--x' as string]: '0px', ['--y' as string]: '76px', ['--rot' as string]: '0deg', animationDelay: '0.32s' }}>
+            <g transform="translate(100 100)">
+              <line x1="0" y1="-14" x2="0" y2="14" stroke="#5958CC" strokeWidth="5" strokeLinecap="round" />
+            </g>
+          </g>
+          <g className="tf-confirm-badge">
+            <circle cx="100" cy="100" r="36" fill={`url(#${fillId})`} />
+            <path className="tf-confirm-check" d="M83 102.5 96.2 116 118.5 87" />
+          </g>
+        </svg>
+      </div>
+      <p className="tf-merci-texte mt-[8px] font-logo text-[22px] font-bold leading-[1.15] text-[#111827]">
+        Merci pour votre confiance
+      </p>
+      <p className="tf-merci-texte mt-[6px] text-[13px] text-[#78716C]">Livré à {lieu}</p>
+    </div>
   );
 }
 
 const STATUT: Record<SuiviLivraison['phase'], string> = {
-  preparation: 'Planifiée',
-  en_route: 'En transit',
-  a_constater: 'À confirmer',
+  preparation: 'Préparé',
+  en_route: 'En cours',
+  a_constater: 'Arrivé',
   livree: 'Livré',
 };
+
+const TITRE: Record<SuiviLivraison['phase'], string> = {
+  preparation: 'Votre colis est préparé',
+  en_route: 'Votre livreur est en route',
+  a_constater: 'Votre livreur est arrivé',
+  livree: 'Livraison terminée',
+};
+
+const SOUS: Record<SuiviLivraison['phase'], string> = {
+  preparation: 'Le départ se prépare.',
+  en_route: 'Vous serez livré sous peu.',
+  a_constater: 'Confirmez la réception.',
+  livree: 'Merci pour votre confiance.',
+};
+
+function distanceRestante(depart: string, arrivee: string, phase: SuiviLivraison['phase']) {
+  if (phase === 'a_constater' || phase === 'livree') return 'Sur place';
+  const metres = distanceMetres(lieuVersPoint(depart), lieuVersPoint(arrivee));
+  if (metres < 1000) return `${Math.max(1, Math.round(metres))} m`;
+  return `${(metres / 1000).toFixed(1).replace('.', ',')} km`;
+}
 
 type Props = {
   suivi: SuiviLivraison;
@@ -183,171 +145,92 @@ type Props = {
   onConstater: () => void;
   onAppeler?: () => void;
   onSms?: () => void;
-  onPreuve?: (cle: PreuveLivraison) => void;
   labelSuivre?: string;
 };
 
-/** Suivi livraison : carte, expéditeur / destinataire, livreur. */
-export function WidgetLivraison({ suivi, onSuivre, onConstater, onAppeler, onSms, onPreuve, labelSuivre = 'Suivre en direct' }: Props) {
-  const filtreId = `ombre-colis-${useId().replace(/:/g, '')}`;
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    if (!suivi.enDirect) return;
-    const id = window.setInterval(() => setTick((t) => t + 1), 15_000);
-    return () => window.clearInterval(id);
-  }, [suivi.enDirect, suivi.dossierId]);
-
-  const live = etaLiveLome(suivi.minutesBase, suivi.ancreEta, suivi.phase);
-  void tick;
-  const progressLive = Math.min(0.82, 0.28 + ((suivi.minutesBase - live.minutes) / Math.max(1, suivi.minutesBase)) * 0.54);
+/** Suivi type course : carte réelle, coursier en mouvement, sans heure estimée. */
+export function WidgetLivraison({ suivi, onSuivre, onConstater, onAppeler, onSms, labelSuivre = 'Suivre en direct' }: Props) {
+  const personne = useSyncExternalStore(ecouterPosition, lirePosition, lirePosition);
+  const vehicule = vehiculeLivraison(suivi.dossierId);
+  const [merci, setMerci] = useState(suivi.phase === 'livree');
   const cta =
     suivi.phase === 'a_constater' ? { label: 'Confirmer la réception', action: onConstater }
     : suivi.phase === 'livree' ? { label: 'Voir la preuve', action: onSuivre }
     : { label: labelSuivre, action: onSuivre };
-  const departCourt = suivi.depart.replace(/,?\s*Lomé$/i, '');
   const arriveeCourt = suivi.arrivee.replace(/,?\s*Lomé$/i, '');
+  const distance = distanceRestante(suivi.depart, suivi.arrivee, suivi.phase);
+  const rond = 'flex size-[42px] shrink-0 items-center justify-center rounded-full bg-[#6D28D9] text-white';
+
+  useEffect(() => {
+    if (suivi.phase !== 'livree') {
+      setMerci(false);
+      return;
+    }
+    setMerci(true);
+    const id = window.setTimeout(() => setMerci(false), 3200);
+    return () => window.clearTimeout(id);
+  }, [suivi.phase, suivi.dossierId]);
 
   return (
-    <div className="w-full min-w-0 overflow-hidden rounded-[28px] bg-[var(--color\/surface,white)] shadow-[0px_8px_24px_0px_rgba(28,25,23,0.08)]" data-name="Widget livraison">
-      <div className="relative h-[210px] w-full">
-        <CarteTrajet phase={suivi.phase} progressLive={progressLive} filtreId={filtreId} />
-        <div className="absolute left-[12px] top-[12px] flex max-w-[70%] items-center gap-[8px] rounded-full bg-white py-[4px] pl-[4px] pr-[12px] shadow-[0px_6px_16px_rgba(28,25,23,0.12)]">
-          <span className="relative flex size-[28px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F5F5F4] text-[10px] font-semibold text-[#111827]">
-            <PhotoProfil photoId={suivi.partenaire.photoId} />
-            {!suivi.partenaire.photoId && suivi.partenaire.ini}
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-[12px] font-semibold leading-none text-[#111827]">#{suivi.dossierId}</span>
-            <span className="mt-[2px] block truncate text-[10px] text-[#78716C]">{STATUT[suivi.phase]}</span>
-          </span>
+    <div className="w-full min-w-0 overflow-hidden rounded-[28px] bg-white shadow-[0px_8px_24px_0px_rgba(28,25,23,0.08)]" data-name="Widget livraison">
+      <div className="relative h-[230px] w-full">
+        <CarteLive
+          departNom={suivi.depart}
+          arriveeNom={suivi.arrivee}
+          phase={suivi.phase}
+          vehicule={vehicule}
+          personne={personne}
+        />
+        <div className="absolute left-[12px] top-[12px] z-10 rounded-full bg-white px-[10px] py-[6px] text-[11px] font-semibold text-[#111827] shadow-sm">
+          #{suivi.dossierId}
         </div>
-        {suivi.enDirect && (
-          <div className="absolute right-[12px] top-[12px] rounded-full bg-[#111827] px-[10px] py-[6px] text-[12px] font-bold tabular-nums text-white shadow-sm">
-            {live.minutes} min
-          </div>
-        )}
+        <div className="absolute right-[12px] top-[12px] z-10 rounded-full bg-white/95 px-[10px] py-[6px] text-[11px] font-semibold text-[#111827] shadow-sm">
+          {personne.precis ? 'Vous' : arriveeCourt}
+        </div>
+        {merci && <MotionConfiance lieu={arriveeCourt} />}
       </div>
 
-      <div className="relative z-[1] -mt-[28px] flex flex-col gap-[12px] px-[12px] pb-[14px]">
-        <div className="rounded-[22px] bg-white p-[12px] shadow-[0px_10px_28px_rgba(28,25,23,0.10)]">
-          <div className="flex items-center gap-[10px] py-[4px]">
-            <span className="relative flex size-[42px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F5F5F4] text-[12px] font-semibold text-[#111827]">
-              <PhotoProfil photoId={suivi.partenaire.photoId} />
-              {!suivi.partenaire.photoId && suivi.partenaire.ini}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[14px] font-semibold text-[#111827]">{suivi.partenaire.nom}</span>
-              <span className="block text-[12px] text-[#78716C]">Expéditeur</span>
-            </span>
-            <span className="max-w-[38%] truncate text-right text-[12px] font-medium text-[#111827]">{departCourt}</span>
-          </div>
-          <div className="my-[4px] h-px bg-[#F5F5F4]" />
-          <div className="flex items-center gap-[10px] py-[4px]">
-            <span className="flex size-[42px] shrink-0 items-center justify-center rounded-full bg-[#F5F5F4] text-[#111827]">
-              <IconColis />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[14px] font-semibold text-[#111827]">{suivi.objet}</span>
-              <span className="block text-[12px] text-[#78716C]">Destinataire · {arriveeCourt}</span>
-            </span>
-            {suivi.partenaire.telephone && onAppeler && (
-              <button
-                type="button"
-                onClick={onAppeler}
-                className="flex size-[36px] shrink-0 items-center justify-center rounded-full bg-[#F5F5F4] text-[#111827]"
-                aria-label="Appeler"
-              >
-                <IconPhone size={16} />
-              </button>
-            )}
-          </div>
+      <div className="grid grid-cols-2 gap-[8px] px-[16px] py-[12px]">
+        <div className="min-w-0">
+          <p className="text-[12px] text-[#9CA3AF]">Distance restante</p>
+          <p className="mt-[2px] text-[18px] font-bold leading-none text-[#111827]">{distance}</p>
         </div>
+        <div className="min-w-0 border-l border-[#F3F4F6] pl-[12px]">
+          <p className="text-[12px] text-[#9CA3AF]">Colis</p>
+          <p className="mt-[2px] truncate text-[18px] font-bold leading-none text-[#111827]">{suivi.objet}</p>
+        </div>
+      </div>
 
-        <div className="flex items-center gap-[10px] rounded-full bg-[#F6F4F1] py-[6px] pl-[6px] pr-[8px]" data-name="Contact livreur">
-          <span className="relative flex size-[44px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-[12px] font-semibold text-[#111827]">
+      <div className="flex flex-col gap-[12px] px-[12px] pb-[14px]">
+        <div className="flex items-center gap-[10px] rounded-[22px] bg-[#111827] px-[12px] py-[12px] text-white">
+          <span className="relative flex size-[44px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1F2937] text-[12px] font-semibold">
             <PhotoProfil photoId={suivi.partenaire.photoId} />
             {!suivi.partenaire.photoId && suivi.partenaire.ini}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[14px] font-semibold text-[#111827]">{suivi.partenaire.nom}</span>
-            <span className="block text-[12px] text-[#78716C]">Livreur · Lomé</span>
+            <span className="block text-[14px] font-semibold leading-[1.25]">{TITRE[suivi.phase]}</span>
+            <span className="mt-[2px] block truncate text-[12px] text-white/70">
+              {suivi.partenaire.nom} · {SOUS[suivi.phase]}
+            </span>
           </span>
-          {suivi.partenaire.telephone && onAppeler && (
-            <button
-              type="button"
-              onClick={onAppeler}
-              className="flex size-[42px] shrink-0 items-center justify-center rounded-full bg-[#111827] text-white"
-              aria-label="Appeler le livreur"
-            >
-              <IconPhone />
-            </button>
-          )}
           {suivi.partenaire.telephone && onSms && (
-            <button
-              type="button"
-              onClick={onSms}
-              className="flex size-[42px] shrink-0 items-center justify-center rounded-full bg-[var(--role\/primary,#6d28d9)] text-white"
-              aria-label="SMS au livreur"
-            >
+            <button type="button" onClick={onSms} className={rond} aria-label="Écrire au livreur">
               <IconMessage />
             </button>
           )}
-        </div>
-
-        <div className="px-[4px]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#78716C]">Arrivée · Lomé</p>
-          <p className="mt-[2px] font-logo text-[18px] font-bold leading-[1.2] text-[#111827]">{live.eta}</p>
-          <p className="mt-[2px] truncate text-[12px] text-[#78716C]">{suivi.montant} · {live.etaDetail}</p>
-        </div>
-
-        <div className="flex items-center justify-between gap-[4px] px-[2px]">
-          {suivi.etapes.map((e, i) => (
-            <div key={e.cle} className="flex min-w-0 flex-1 flex-col items-center gap-[6px]">
-              <div className="flex w-full items-center">
-                {i > 0 && (
-                  <div className={`h-[2px] flex-1 rounded ${e.fait || e.courant ? 'bg-[#111827]' : 'bg-[#E7E5E4]'}`} />
-                )}
-                <div
-                  className={`size-[10px] shrink-0 rounded-full ${
-                    e.courant
-                      ? 'bg-[#111827] ring-4 ring-[#F5F5F4]'
-                      : e.fait
-                        ? 'bg-[#111827]'
-                        : 'bg-[#E7E5E4]'
-                  }`}
-                />
-                {i < suivi.etapes.length - 1 && (
-                  <div className={`h-[2px] flex-1 rounded ${e.fait ? 'bg-[#111827]' : 'bg-[#E7E5E4]'}`} />
-                )}
-              </div>
-              <span className={`w-full truncate text-center text-[10px] font-medium ${e.courant ? 'text-[#111827]' : 'text-[#78716C]'}`}>
-                {e.label}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-4 gap-[6px]">
-          {suivi.preuves.map((p) => (
-            <button
-              key={p.cle}
-              type="button"
-              onClick={() => onPreuve?.(p.cle)}
-              disabled={!onPreuve}
-              className={`relative flex min-w-0 flex-col items-center gap-[4px] rounded-[14px] px-[4px] py-[8px] transition-transform active:scale-[0.97] ${
-                p.fait ? 'bg-[#F5F5F4] text-[#111827]' : 'bg-[#FAFAF9] text-[#A8A29E]'
-              } ${onPreuve ? 'cursor-pointer' : 'cursor-default'}`}
-            >
-              {p.cle === 'recu' && (
-                <span className="absolute -right-[2px] -top-[2px] flex size-[16px] items-center justify-center rounded-full bg-white text-[9px] font-semibold text-[var(--role\/primary,#6d28d9)] shadow-sm ring-2 ring-white">
-                  1
-                </span>
-              )}
-              <IconPreuve cle={p.cle} />
-              <span className="w-full truncate text-center text-[10px] font-semibold">{p.label}</span>
+          {suivi.partenaire.telephone && onAppeler && (
+            <button type="button" onClick={onAppeler} className={rond} aria-label="Appeler le livreur">
+              <IconPhone />
             </button>
-          ))}
+          )}
+        </div>
+
+        <div className="flex items-end justify-between gap-[12px] px-[4px]">
+          <div className="min-w-0">
+            <p className="text-[12px] text-[#9CA3AF]">Statut de la livraison</p>
+            <p className="font-logo text-[26px] font-bold leading-none text-[#6D28D9]">{STATUT[suivi.phase]}</p>
+          </div>
+          <p className="shrink-0 text-[13px] font-semibold text-[#111827]">{suivi.montant}</p>
         </div>
 
         <button
@@ -357,15 +240,6 @@ export function WidgetLivraison({ suivi, onSuivre, onConstater, onAppeler, onSms
         >
           {cta.label}
         </button>
-        {suivi.phase === 'a_constater' && (
-          <button
-            type="button"
-            onClick={onSuivre}
-            className="flex h-[44px] w-full items-center justify-center rounded-full border border-[#E7E5E4] bg-white text-[14px] font-medium text-[#111827]"
-          >
-            Voir le dossier
-          </button>
-        )}
       </div>
     </div>
   );

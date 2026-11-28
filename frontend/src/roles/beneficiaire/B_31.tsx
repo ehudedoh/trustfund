@@ -36,7 +36,6 @@ export default function B31ConstaterLaLivraisonIOs() {
     if (!d) return 'Aucun dossier en cours : faites d’abord une demande.';
     if (d.etape === 'cloture') return 'Dossier clôturé : lecture seule.';
     if (d.litige && !d.litige.traiteLe) return 'Dossier gelé par un litige en cours.';
-    if (d.etape !== 'paye') return 'La livraison se constate après le versement d’une tranche au fournisseur.';
     return '';
   };
   useActions({

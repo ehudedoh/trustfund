@@ -902,3 +902,71 @@ p > .tf-input { border: 0; border-bottom: 1.5px solid #6d28d9; border-radius: 0;
   background: #fff;
   color: #111827;
 }
+
+@keyframes tf-merci-monte {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes tf-badge-pop {
+  0% { transform: scale(0.2); opacity: 0; }
+  62% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes tf-confirm-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes tf-spark-out {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 0.58), calc(var(--y) * 0.58)) rotate(var(--rot)) scale(0.45);
+  }
+  28% { opacity: 1; }
+  100% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) rotate(var(--rot)) scale(1);
+  }
+}
+.tf-confirm-stage {
+  width: 168px;
+  height: 194px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tf-confirm-stage svg {
+  width: 200px;
+  height: 230px;
+  overflow: visible;
+  transform: scale(0.84);
+  transform-origin: center;
+}
+.tf-confirm-badge {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tf-badge-pop 0.5s cubic-bezier(0.18, 0.9, 0.32, 1.2) both;
+  filter: drop-shadow(0 8px 10px rgba(22, 101, 52, 0.16));
+}
+.tf-confirm-check {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 56;
+  stroke-dashoffset: 56;
+  animation: tf-confirm-draw 0.36s cubic-bezier(0.4, 0, 0.2, 1) 0.28s forwards;
+}
+.tf-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tf-spark-out 0.52s cubic-bezier(0.16, 0.84, 0.28, 1) both;
+}
+.tf-merci-texte { animation: tf-merci-monte 0.45s ease 0.42s both; }
+@media (prefers-reduced-motion: reduce) {
+  .tf-confirm-badge,
+  .tf-confirm-check,
+  .tf-spark,
+  .tf-merci-texte { animation: none; opacity: 1; }
+  .tf-confirm-check { stroke-dashoffset: 0; }
+  .tf-spark { transform: translate(var(--x), var(--y)) rotate(var(--rot)) scale(1); }
+}

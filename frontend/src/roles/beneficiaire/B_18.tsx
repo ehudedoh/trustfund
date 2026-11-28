@@ -21,7 +21,6 @@ import {
   historiqueCompte,
   suiviLivraisonBeneficiaire,
   type CarteDossierAccueil,
-  type PreuveLivraison,
 } from '../../services/vues';
 import { courantService } from '../../services/courant';
 import { EtatVide } from '../../components/ui/EtatVide';
@@ -184,13 +183,6 @@ export default function B18AccueilIOs() {
     navigate('/beneficiaire/b-31');
   };
 
-  const ouvrirPreuve = (cle: PreuveLivraison) => {
-    if (livraison) courantService.ouvrirDossier(livraison.dossierId);
-    if (cle === 'photo') navigate('/beneficiaire/b-31');
-    else if (cle === 'recu') navigate('/beneficiaire/b-42');
-    else navigate('/beneficiaire/b-23');
-  };
-
   const soumettreCode = (e?: FormEvent) => {
     e?.preventDefault();
     if (!compte) return;
@@ -337,7 +329,6 @@ export default function B18AccueilIOs() {
                   suivi={livraison}
                   onSuivre={() => ouvrirSuivi(livraison.dossierId)}
                   onConstater={() => ouvrirConstater(livraison.dossierId)}
-                  onPreuve={ouvrirPreuve}
                   onAppeler={
                     livraison.partenaire.telephone
                       ? () => window.open(`tel:${livraison.partenaire.telephone}`, '_self')
