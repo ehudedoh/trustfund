@@ -110,7 +110,7 @@ Agents préparés : document, vision, financier (désactivés)
 | `generate_verification_report` | `not_connected` |
 | `draft_notification` | prépare un texte, n'envoie rien |
 
-Le contrat proposé au backend est dans `docs/backend_contract.md`.
+Le contrat proposé au backend est dans `docs/backend_contract.md`. Le branchement pas à pas est dans `docs/README_BACKEND.md`.
 
 ## Mode démo
 
