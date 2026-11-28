@@ -115,6 +115,12 @@ class FakeStorageBucket:
         self.objects[f"{self.bucket}/{path}"] = data
         return {"path": path}
 
+    def download(self, path: str) -> bytes:
+        data = self.objects.get(f"{self.bucket}/{path}")
+        if data is None:
+            raise FileNotFoundError(path)
+        return data
+
     def remove(self, paths: list[str]):
         for path in paths:
             self.objects.pop(f"{self.bucket}/{path}", None)
@@ -169,6 +175,9 @@ def jwt_secret(monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("SUPABASE_JWT_SECRET", TEST_JWT_SECRET)
     monkeypatch.setenv("SUPABASE_JWT_AUDIENCE", "authenticated")
     monkeypatch.setenv("SOLANA_PROGRAM_ID", "")
+    monkeypatch.setenv("LIA_PROVIDER", "gemini")
+    monkeypatch.setenv("LIA_API_KEY", "test-not-a-real-gemini-key")
+    monkeypatch.setenv("LIA_MODEL", "gemini-2.0-flash")
     get_settings.cache_clear()
     yield TEST_JWT_SECRET
     get_settings.cache_clear()
@@ -212,6 +221,49 @@ def profile_row(user_id: UUID, role: UserRole = UserRole.BENEFICIARY) -> dict:
         "created_at": now,
         "updated_at": now,
     }
+
+
+def mock_gemini_vision(scores: dict | None = None):
+    receipt = 25
+    context = 20
+    image = 15
+    if scores:
+        receipt = scores.get("receipt", receipt)
+        context = scores.get("context", context)
+        image = scores.get("image", image)
+
+    def fake_analyze(_image, _mime, _context):
+        return {
+            "available": True,
+            "receipt": {
+                "supplier": "Agro Lomé",
+                "amount": "50",
+                "date": "2026-01-01",
+                "score": receipt,
+                "status": "passed" if receipt >= 20 else "warning",
+                "note": "mock gemini",
+            },
+            "context": {
+                "score": context,
+                "status": "passed" if context >= 15 else "warning",
+                "note": "mock gemini",
+            },
+            "image": {
+                "score": image,
+                "status": "passed" if image >= 12 else "warning",
+                "ai_generated": False,
+                "note": "mock gemini",
+            },
+            "reasons": ["Analyse Gemini mockée en tests unitaires."],
+        }
+
+    return fake_analyze
+
+
+@pytest.fixture(autouse=True)
+def mock_lia_gemini(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = mock_gemini_vision()
+    monkeypatch.setattr("app.services.lia_service.analyze_proof_image", fake)
 
 
 def patch_supabase(monkeypatch: pytest.MonkeyPatch, fake: FakeSupabase) -> None:

@@ -67,7 +67,7 @@ def test_valid_image_is_received_and_stored_privately(client, domain) -> None:
     )
     assert response.status_code == 202, response.text
     body = response.json()
-    assert body["data"]["status"] == "processing"
+    assert body["data"]["status"] == "approved"
     proof_id = body["data"]["proof_id"]
     stored = [key for key in domain.db.storage.objects if proof_id in key]
     assert stored
@@ -81,7 +81,8 @@ def test_valid_image_is_received_and_stored_privately(client, domain) -> None:
         f"/api/v1/proofs/{proof_id}/report",
         headers=auth_header(domain.beneficiary, domain.secret),
     )
-    assert report.json()["data"]["report"] is None
+    assert report.json()["data"]["report"]["score"] == 100
+    assert report.json()["data"]["decision"] == "eligible"
 
 
 def test_unauthorized_file_is_rejected(client, domain) -> None:
@@ -151,9 +152,10 @@ def test_declared_gallery_source_is_warning_not_crypto_proof(client, domain) -> 
     )
     assert response.status_code == 202
     assert any("déclarée" in item for item in response.json()["data"]["warnings"])
+    assert response.json()["data"]["status"] == "rejected"
 
 
-def test_manual_review_not_available_before_lia(client, domain) -> None:
+def test_manual_review_not_available_when_eligible(client, domain) -> None:
     tranche_id = _setup_tranche(client, domain)
     created = client.post(
         "/api/v1/proofs",

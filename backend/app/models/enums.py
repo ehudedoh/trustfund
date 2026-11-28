@@ -39,6 +39,12 @@ class ProofStatus(StrEnum):
     FAILED = "failed"
 
 
+class LiaDecision(StrEnum):
+    ELIGIBLE = "eligible"
+    MANUAL_REVIEW = "manual_review"
+    REJECTED = "rejected"
+
+
 class TransactionType(StrEnum):
     DEPOSIT = "deposit"
     RELEASE = "release"

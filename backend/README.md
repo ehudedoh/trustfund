@@ -8,8 +8,9 @@ API REST FastAPI pour le MVP TrustFund (Dev3pack Global Solana Hackathon 2026).
 - Phase 2 : schéma PostgreSQL, RLS, buckets Storage privés, client Supabase serveur.
 - Phase 3 : vérification JWT, `/profiles/me`, rôles, route admin protégée.
 - Phase 4 : projets, fournisseurs, liste blanche, tranches. Le financement prépare le métier, sans succès Solana simulé.
-- Phase 5 : preuves (upload, SHA-256, hash perceptuel 8×8 via Pillow, géofence déclarée, Storage privé). Lia ne produit pas encore de score.
+- Phase 5 : preuves (upload, SHA-256, hash perceptuel 8×8 via Pillow, géofence déclarée, Storage privé).
 - Solana : programme Anchor dans `solana/` + routes `/api/v1/blockchain/*`. Aucun succès on-chain n’est simulé.
+- Phase 6 : Lia (Gemini `gemini-2.0-flash` pour reçu/contexte/image + règles lieu/temps). Score ≥80 éligible, 50–79 revue, <50 ou flag bloquant = rejeté. Pas de score visuel inventé si Gemini échoue.
 
 ## Supabase (phase 2)
 
@@ -71,7 +72,7 @@ pytest -q
 
 ## Structure
 
-Voir `BACKEND_SPEC.md` et `solana/README.md`. Lia (score et rapport) arrive ensuite.
+Voir `BACKEND_SPEC.md` et `solana/README.md`. Coller `LIA_API_KEY` (Google AI Studio) dans `.env`. Les tests unitaires mockent Gemini et n’appellent pas l’API.
 
 Les tests marqués `integration` appellent un projet Supabase réel et sont ignorés si les variables d’environnement manquent :
 

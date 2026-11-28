@@ -187,6 +187,11 @@ def submit_proof(
         metadata={"warnings": warnings, "distance_m": round(distance, 2)},
     )
     start_analysis(created.id)
+    refreshed = (
+        client.table("proofs").select("*").eq("id", str(created.id)).limit(1).execute()
+    ).data or []
+    if refreshed:
+        created = _row(refreshed[0])
     return created, warnings
 
 
