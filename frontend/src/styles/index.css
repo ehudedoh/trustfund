@@ -465,6 +465,63 @@ p > .tf-input { border: 0; border-bottom: 1.5px solid #6d28d9; border-radius: 0;
     transform: rotate(360deg);
   }
 }
+/* Intro : logo puis mots Financer / Tracer / Livrer, sans toucher l'écran. */
+@keyframes tf-intro-logo {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes tf-intro-logo-doux {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+}
+@keyframes tf-intro-monte {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tf-intro [data-name='Logo'] {
+  animation: tf-intro-logo 1.1s ease-out both;
+}
+.tf-intro [data-name='B-01 · Splash · Logo · iOS'] [data-name='Logo'] {
+  animation-name: tf-intro-logo-doux;
+  animation-duration: 1.6s;
+}
+.tf-intro [data-name='Contenu'] > [data-name='Frame'] > :nth-child(2),
+.tf-intro [data-name='Contenu'] > [data-name='Frame'] > :nth-child(3) {
+  animation: tf-intro-monte 0.7s ease-out both;
+}
+.tf-intro [data-name='Contenu'] > [data-name='Frame'] > :nth-child(3) {
+  animation-delay: 0.2s;
+}
+.tf-intro [data-name='Titre animé'] {
+  animation: tf-intro-monte 0.65s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tf-intro [data-name='Logo'],
+  .tf-intro [data-name='Titre animé'],
+  .tf-intro [data-name='Contenu'] > [data-name='Frame'] > :nth-child(2),
+  .tf-intro [data-name='Contenu'] > [data-name='Frame'] > :nth-child(3) {
+    animation: none;
+  }
+}
+
 /* Retour visuel au toucher des onglets de la barre du bas */
 .tf-cadre [data-name^='Tab · ']:active {
   opacity: 0.75;

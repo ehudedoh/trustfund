@@ -8,6 +8,17 @@ import type { Actions } from '../../app/actions';
 const tousLesLiens = liens as Record<string, Record<string, string>>;
 
 /**
+ * Ouverture : le logo puis Financer → Tracer → Livrer défilent seuls (~10 s).
+ * L'écran Livrer (b-05) reste : c'est là qu'on crée un compte ou qu'on se connecte.
+ */
+const INTRO_AUTO: Record<string, { vers: string; ms: number }> = {
+  '/demarrage/b-01': { vers: '/demarrage/b-02', ms: 2000 },
+  '/demarrage/b-02': { vers: '/demarrage/b-03', ms: 2500 },
+  '/demarrage/b-03': { vers: '/demarrage/b-04', ms: 2500 },
+  '/demarrage/b-04': { vers: '/demarrage/b-05', ms: 3000 },
+};
+
+/**
  * Onglets de la barre du bas, identiques sur tous les écrans d'un rôle (liens du prototype Figma).
  * Le « + » central : Bénéficiaire → nouvelle demande (B-19, lien Figma) ; Fournisseur → commande externe (F-34, lien Figma) ;
  * Financier → dossiers à examiner (FI-29) : Figma n'a pas de lien sur ce bouton, c'est l'action principale du financier.
@@ -75,6 +86,13 @@ export function CadreEcran({ chemin, Composant }: { chemin: string; Composant: C
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [chemin]);
+
+  useEffect(() => {
+    const etape = INTRO_AUTO[chemin];
+    if (!etape) return;
+    const id = window.setTimeout(() => navigate(etape.vers, { replace: true }), etape.ms);
+    return () => window.clearTimeout(id);
+  }, [chemin, navigate]);
 
   /* La hauteur visible d'iOS change avec la barre Safari et le clavier. */
   useEffect(() => {
@@ -163,7 +181,7 @@ export function CadreEcran({ chemin, Composant }: { chemin: string; Composant: C
     <div ref={page} className="tf-page">
       <div
         ref={cadre}
-        className="tf-cadre"
+        className={INTRO_AUTO[chemin] || chemin === '/demarrage/b-05' ? 'tf-cadre tf-intro' : 'tf-cadre'}
         onClick={onClick}
         onKeyDown={onKeyDown}
         onFocus={onFocus}
