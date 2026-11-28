@@ -7,7 +7,9 @@ import type {
   Tranche,
   TransactionLocale,
 } from '../data/types';
+import { librePourEngager, mouvementVersement, soldeDe } from './caisse';
 import { formatDateFr, formatFcfa, genererRefSolana, nouvelId, raccourcirHash } from './format';
+import { publierNotification } from './notifsNavigateur';
 import { lireEtat, mettreAJourEtat } from './stockage';
 
 function pushHist(e: ReturnType<typeof lireEtat>, entry: EntreeHistorique) {
@@ -16,6 +18,7 @@ function pushHist(e: ReturnType<typeof lireEtat>, entry: EntreeHistorique) {
 
 function pushNotif(e: ReturnType<typeof lireEtat>, n: NotificationLocale) {
   e.notifications = [n, ...e.notifications];
+  publierNotification(n.titre, n.message);
 }
 
 export const dossiersService = {
@@ -172,13 +175,26 @@ export const dossiersService = {
     if (somme !== montantValide) {
       return { ok: false, erreur: 'La somme des tranches doit égaler le montant validé' };
     }
+    if (!montantsTranches.every((m) => Number.isSafeInteger(m) && m > 0) || !Number.isSafeInteger(montantValide)) {
+      return { ok: false, erreur: 'Les montants sont des nombres entiers de FCFA.' };
+    }
+    const messageSolde = (reste: number) =>
+      `Solde insuffisant pour engager ${formatFcfa(montantValide)}. Il reste ${formatFcfa(Math.max(0, reste))} après les dossiers déjà engagés.`;
+    const libre = librePourEngager(lireEtat(), financierId);
+    if (montantValide > libre) return { ok: false, erreur: messageSolde(libre) };
     const tranches: Tranche[] = montantsTranches.map((montant, index) => ({
       id: nouvelId('tr'),
       index: index + 1,
       montant,
       etape: 'valide',
     }));
+    let refuse = '';
     mettreAJourEtat((e) => {
+      const reste = librePourEngager(e, financierId);
+      if (montantValide > reste) {
+        refuse = messageSolde(reste);
+        return e;
+      }
       const now = new Date().toISOString();
       pushHist(e, {
         id: nouvelId('h'),
@@ -206,11 +222,12 @@ export const dossiersService = {
         ...e,
         dossiers: e.dossiers.map((x) =>
           x.id === dossierId
-            ? { ...x, etape: 'valide' as EtapeDossier, montantValide, tranches }
+            ? { ...x, etape: 'valide' as EtapeDossier, montantValide, tranches, financierId }
             : x,
         ),
       };
     });
+    if (refuse) return { ok: false, erreur: refuse };
     return { ok: true };
   },
 
@@ -253,7 +270,7 @@ export const dossiersService = {
     dossierId: string,
     trancheIndex: number,
     financierId: string,
-  ): { ok: true; hash: string } | { ok: false; erreur: string; code?: 'score' | 'conversion' | 'litige' } {
+  ): { ok: true; hash: string } | { ok: false; erreur: string; code?: 'score' | 'conversion' | 'litige' | 'solde' | 'destinataire' } {
     const d = dossiersService.parId(dossierId);
     if (!d) return { ok: false, erreur: 'Dossier introuvable' };
     if (d.litige && !d.litige.traiteLe) {
@@ -273,26 +290,73 @@ export const dossiersService = {
         code: 'conversion',
       };
     }
+    if (t.etape === 'paye') return { ok: false, erreur: 'Cette tranche est déjà versée.' };
+    if (!d.fournisseurId) {
+      return {
+        ok: false,
+        erreur: 'Le dossier n’a pas de fournisseur avec un compte. L’argent ne peut pas être versé.',
+        code: 'destinataire',
+      };
+    }
+    const prevu = lireEtat().comptes.find((c) => c.id === d.fournisseurId);
+    if (!prevu || prevu.role !== 'fournisseur' || prevu.suspendu) {
+      return { ok: false, erreur: 'Le versement va au fournisseur du dossier.', code: 'destinataire' };
+    }
+    const disponible = soldeDe(lireEtat().mouvements, financierId);
+    if (disponible < t.montant) {
+      return {
+        ok: false,
+        erreur: `Solde insuffisant : ${formatFcfa(disponible)} disponibles pour verser ${formatFcfa(t.montant)} au fournisseur.`,
+        code: 'solde',
+      };
+    }
     const hash = genererRefSolana();
     const now = new Date().toISOString();
-    const tx: TransactionLocale = {
-      id: nouvelId('tx'),
-      dossierId,
-      trancheId: t.id,
-      montant: t.montant,
-      hash,
-      date: now,
-      financierId,
-      beneficiaireId: d.beneficiaireId,
-    };
+    let refuse: { erreur: string; code: 'solde' | 'destinataire' } | undefined;
     mettreAJourEtat((e) => {
+      const courant = e.dossiers.find((x) => x.id === dossierId);
+      const tranche = courant?.tranches.find((x) => x.index === trancheIndex);
+      const fournisseur = e.comptes.find((c) => c.id === courant?.fournisseurId && c.role === 'fournisseur' && !c.suspendu);
+      if (!courant || !tranche || tranche.etape === 'paye' || !fournisseur) {
+        refuse = { erreur: 'Le versement va au fournisseur du dossier. Cette tranche ne peut plus être payée.', code: 'destinataire' };
+        return e;
+      }
+      const reste = soldeDe(e.mouvements, financierId);
+      if (reste < tranche.montant) {
+        refuse = {
+          erreur: `Solde insuffisant : ${formatFcfa(reste)} disponibles pour verser ${formatFcfa(tranche.montant)} au fournisseur.`,
+          code: 'solde',
+        };
+        return e;
+      }
+      const nom = fournisseur.nomFournisseur || fournisseur.structure || `${fournisseur.prenom} ${fournisseur.nom}`.trim();
+      const tx: TransactionLocale = {
+        id: nouvelId('tx'),
+        dossierId,
+        trancheId: tranche.id,
+        montant: tranche.montant,
+        hash,
+        date: now,
+        financierId,
+        beneficiaireId: courant.beneficiaireId,
+      };
+      const mouvement = mouvementVersement({
+        montant: tranche.montant,
+        financierId,
+        fournisseurId: fournisseur.id,
+        dossierId,
+        trancheIndex,
+        reference: hash,
+        date: now,
+      });
+      const recu = raccourcirHash(hash);
       pushHist(e, {
         id: nouvelId('h'),
-        compteId: d.beneficiaireId,
+        compteId: courant.beneficiaireId,
         role: 'beneficiaire',
         titre: `Tranche ${trancheIndex} débloquée`,
-        sousTitre: `${formatDateFr(now)}  ·  Solana ${raccourcirHash(hash)}`,
-        montant: t.montant,
+        sousTitre: `${formatDateFr(now)}  ·  Reçu ${recu}`,
+        montant: tranche.montant,
         referenceSolana: hash,
         date: now,
         dossierId,
@@ -302,39 +366,37 @@ export const dossiersService = {
         compteId: financierId,
         role: 'financier',
         titre: `Décaissement ${dossierId}`,
-        sousTitre: `${d.objet}  ·  ${raccourcirHash(hash)}`,
-        montant: -t.montant,
+        sousTitre: `${nom}  ·  ${recu}`,
+        montant: -tranche.montant,
         referenceSolana: hash,
         date: now,
         dossierId,
       });
-      if (d.fournisseurId) {
-        pushHist(e, {
-          id: nouvelId('h'),
-          compteId: d.fournisseurId,
-          role: 'fournisseur',
-          titre: 'Fonds reçus',
-          sousTitre: `${formatDateFr(now)}  ·  ${raccourcirHash(hash)}`,
-          montant: t.montant,
-          referenceSolana: hash,
-          date: now,
-          dossierId,
-        });
-        pushNotif(e, {
-          id: nouvelId('n'),
-          compteId: d.fournisseurId,
-          titre: 'Paiement reçu',
-          message: `La tranche ${trancheIndex} du dossier ${dossierId} est versée.`,
-          date: now,
-          lue: false,
-          dossierId,
-        });
-      }
+      pushHist(e, {
+        id: nouvelId('h'),
+        compteId: fournisseur.id,
+        role: 'fournisseur',
+        titre: 'Fonds reçus',
+        sousTitre: `${formatDateFr(now)}  ·  ${recu}`,
+        montant: tranche.montant,
+        referenceSolana: hash,
+        date: now,
+        dossierId,
+      });
       pushNotif(e, {
         id: nouvelId('n'),
-        compteId: d.beneficiaireId,
+        compteId: fournisseur.id,
+        titre: 'Paiement reçu',
+        message: `${formatFcfa(tranche.montant)} versés sur votre solde. Tranche ${trancheIndex} du dossier ${dossierId}.`,
+        date: now,
+        lue: false,
+        dossierId,
+      });
+      pushNotif(e, {
+        id: nouvelId('n'),
+        compteId: courant.beneficiaireId,
         titre: `Tranche ${trancheIndex} débloquée`,
-        message: `${formatFcfa(t.montant)} versés au fournisseur. Transaction ${raccourcirHash(hash)}.`,
+        message: `${formatFcfa(tranche.montant)} versés à ${nom}. Reçu ${recu}.`,
         date: now,
         lue: false,
         dossierId,
@@ -343,13 +405,14 @@ export const dossiersService = {
         id: nouvelId('n'),
         compteId: financierId,
         titre: 'Décaissement confirmé',
-        message: `${formatFcfa(t.montant)} versés. Signature Solana ${raccourcirHash(hash)}.`,
+        message: `${formatFcfa(tranche.montant)} versés à ${nom}, fournisseur du dossier ${dossierId}.`,
         date: now,
         lue: false,
         dossierId,
       });
       return {
         ...e,
+        mouvements: [mouvement, ...e.mouvements],
         transactions: [tx, ...e.transactions],
         dossiers: e.dossiers.map((x) => {
           if (x.id !== dossierId) return x;
@@ -362,6 +425,7 @@ export const dossiersService = {
         }),
       };
     });
+    if (refuse) return { ok: false, ...refuse };
     return { ok: true, hash };
   },
 
@@ -378,11 +442,16 @@ export const dossiersService = {
     const now = new Date().toISOString();
     mettreAJourEtat((e) => {
       const message = `${dossierId} · ${motif}`;
-      if (d.fournisseurId && ouvertPar !== 'fournisseur')
-        pushNotif(e, { id: nouvelId('n'), compteId: d.fournisseurId, titre: 'Dossier gelé', message, date: now, lue: false, dossierId });
-      for (const c of e.comptes.filter((x) => x.role === 'financier'))
-        pushNotif(e, { id: nouvelId('n'), compteId: c.id, titre: 'Litige ouvert', message, date: now, lue: false, dossierId });
-      pushHist(e, { id: nouvelId('h'), compteId: d.beneficiaireId, role: 'beneficiaire', titre: 'Litige ouvert', sousTitre: `${formatDateFr(now)}  ·  ${dossierId}`, date: now, dossierId });
+      const prevenir = (compteId: string, role: Role) => {
+        pushNotif(e, { id: nouvelId('n'), compteId, titre: 'Litige ouvert', message, date: now, lue: false, dossierId });
+        pushHist(e, { id: nouvelId('h'), compteId, role, titre: 'Litige ouvert', sousTitre: `${formatDateFr(now)}  ·  ${dossierId}`, date: now, dossierId });
+      };
+      if (ouvertPar !== 'beneficiaire') prevenir(d.beneficiaireId, 'beneficiaire');
+      else pushHist(e, { id: nouvelId('h'), compteId: d.beneficiaireId, role: 'beneficiaire', titre: 'Litige ouvert', sousTitre: `${formatDateFr(now)}  ·  ${dossierId}`, date: now, dossierId });
+      if (d.fournisseurId && ouvertPar !== 'fournisseur') prevenir(d.fournisseurId, 'fournisseur');
+      if (ouvertPar !== 'financier') {
+        for (const c of e.comptes.filter((x) => x.role === 'financier')) prevenir(c.id, 'financier');
+      }
       return {
         ...e,
         dossiers: e.dossiers.map((x) => (x.id === dossierId ? { ...x, litige: { ouvertPar, motif, description, ouvertLe: now } } : x)),
@@ -414,16 +483,29 @@ export const dossiersService = {
     });
   },
 
-  traiterLitige(dossierId: string, decision: string): void {
+  traiterLitige(dossierId: string, decision: string): { ok: true } | { ok: false; erreur: string } {
+    const d = dossiersService.parId(dossierId);
+    if (!d?.litige || d.litige.traiteLe) return { ok: false, erreur: 'Aucun litige en cours sur ce dossier.' };
+    const motif = decision.trim();
+    if (!motif) return { ok: false, erreur: 'La décision doit être motivée.' };
     const now = new Date().toISOString();
-    mettreAJourEtat((e) => ({
-      ...e,
-      dossiers: e.dossiers.map((d) =>
-        d.id === dossierId && d.litige
-          ? { ...d, litige: { ...d.litige, traiteLe: now, decision } }
-          : d,
-      ),
-    }));
+    mettreAJourEtat((e) => {
+      const message = `${dossierId} · ${motif}`;
+      const prevenir = (compteId: string, role: Role) => {
+        pushNotif(e, { id: nouvelId('n'), compteId, titre: 'Litige tranché', message, date: now, lue: false, dossierId });
+        pushHist(e, { id: nouvelId('h'), compteId, role, titre: 'Litige tranché', sousTitre: `${formatDateFr(now)}  ·  ${dossierId}`, date: now, dossierId });
+      };
+      prevenir(d.beneficiaireId, 'beneficiaire');
+      if (d.fournisseurId) prevenir(d.fournisseurId, 'fournisseur');
+      for (const c of e.comptes.filter((x) => x.role === 'financier')) prevenir(c.id, 'financier');
+      return {
+        ...e,
+        dossiers: e.dossiers.map((x) =>
+          x.id === dossierId && x.litige ? { ...x, litige: { ...x.litige, traiteLe: now, decision: motif } } : x,
+        ),
+      };
+    });
+    return { ok: true };
   },
 
   /** Réception constatée par le bénéficiaire ; clôture si toutes les tranches sont payées. */

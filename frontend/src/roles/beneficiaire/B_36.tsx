@@ -42,6 +42,10 @@ export default function B36PrendreUnePreuveIOs() {
     const blob = await redimensionnerImage(photo, 1280);
     const m = await preuvesService.capturer({ dossierId: d.id, etape: contexte === 'livraison' ? 'livre' : d.etape, blob });
     setEnvoi(false);
+    if (m.enFile) {
+      courantService.maj({ preuveId: m.id });
+      return navigate('/beneficiaire/preuve-hors-ligne');
+    }
     courantService.maj({ preuve: undefined });
     if (contexte === 'complement') {
       dossiersService.fournirComplement(d.id, m.id);

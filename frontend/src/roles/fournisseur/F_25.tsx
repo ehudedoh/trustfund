@@ -136,6 +136,11 @@ export default function F25ConfirmerLaCommandeIOs() {
               <p className="lh-auto">Signaler un désaccord</p>
             </div>
           </div>
+          {c?.dossierId && (
+            <button type="button" onClick={() => { courantService.ouvrirDossier(c.dossierId!); navigate('/fournisseur/litige'); }} className="flex h-[52px] w-full items-center justify-center rounded-[50px] border-[1.5px] border-[var(--color\/border,#e5e7eb)] bg-white text-[16px] font-medium text-[var(--color\/brand,#6d28d9)]">
+              Ouvrir un litige
+            </button>
+          )}
         </div>
       </div>
       <div className="content-stretch flex h-[68px] items-end justify-center pb-[4px] px-[20px] relative shrink-0 w-[393px]" data-node-id="143:1297" data-name="PWA v2 / Tab bar Fournisseur / Commandes">

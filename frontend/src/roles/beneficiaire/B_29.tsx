@@ -16,7 +16,7 @@ import { courantService } from '../../services/courant';
 import { useState } from 'react';
 import { SaisieTexte } from '../../components/ui/Saisie';
 import { demandeService } from '../../services/demande';
-import { echangeService, lireCible, refBeneficiaire } from '../../services/echange';
+import { echangeService, lireCible, proposerResume, refBeneficiaire } from '../../services/echange';
 import { formatFcfa } from '../../services/format';
 
 function PwaV2IndicateurDaccueilIOs({ className }: { className?: string }) {
@@ -32,9 +32,13 @@ export default function B29ResumeARelireIOs() {
   const { etat, compte } = useSessionApp();
   const ref = compte ? refBeneficiaire(etat, compte.id, courantService.dossier()) ?? `b:${compte.id}` : '';
   const c = lireCible(etat, ref);
+  const description = c?.dossierId
+    ? etat.dossiers.find((x) => x.id === c.dossierId)?.description ?? ''
+    : compte ? demandeService.lire(compte.id).description : '';
+  const proposition = c ? proposerResume(c, description) : { objet: '', prix: '' };
   const [v, setV] = useState(() => ({
-    objet: c?.resume.objet || c?.objet || '',
-    prix: c?.resume.prix || (c?.montant ? formatFcfa(c.montant) : ''),
+    objet: c?.resume.objet || proposition.objet || c?.objet || '',
+    prix: c?.resume.prix || proposition.prix || (c?.montant ? formatFcfa(c.montant) : ''),
   }));
   const [edition, setEdition] = useState(() => !c?.resume.objet);
   const [erreur, setErreur] = useState('');
@@ -85,7 +89,7 @@ export default function B29ResumeARelireIOs() {
             Résumé à relire
           </p>
           <p className="[word-break:break-word] font-sans font-normal leading-[18px] not-italic relative shrink-0 text-[13px] text-[color:var(--color\/text-muted,#4b5563)] w-full" data-node-id="200:4701" data-erreur={(erreur) ? "1" : undefined}>
-            {erreur || 'Les parties doivent être informées de la production du résumé.'}
+            {erreur || (c?.resume.objet ? 'Les parties doivent être informées de la production du résumé.' : 'Proposition préparée à partir de la demande. Relisez et corrigez avant de l’envoyer. Les parties en sont informées.')}
           </p>
         </div>
         <div className="content-stretch flex flex-[1_0_0] flex-col gap-[8px] items-start justify-center min-h-px relative w-full" data-node-id="216:9678" data-name="Zone centrale · Contenu">

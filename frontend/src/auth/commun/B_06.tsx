@@ -5,9 +5,11 @@ import imgIcCheck from '../../assets/figma/ic-check-6d48433a.svg';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useActions } from '../../app/actions';
+import { BoutonGoogle } from '../../components/ui/BoutonGoogle';
 import { comptesService } from '../../services/comptes';
 import { cheminAuth, fluxService } from '../../services/flux';
 import type { Role } from '../../data/types';
+import { suiteConnexionGoogle } from './googleSuite';
 
 function PwaV2IndicateurDaccueilIOs({ className }: { className?: string }) {
   return (
@@ -20,6 +22,7 @@ function PwaV2IndicateurDaccueilIOs({ className }: { className?: string }) {
 export default function B06ChoixDuRoleIOs() {
   const navigate = useNavigate();
   const [choix, setChoix] = useState<Role | null>(null);
+  const [lie, setLie] = useState(() => comptesService.inscription()?.email ?? '');
   useActions({
     'name:Rôle · Bénéficiaire': () => setChoix('beneficiaire'),
     'name:Rôle · Fournisseur': () => setChoix('fournisseur'),
@@ -113,7 +116,15 @@ export default function B06ChoixDuRoleIOs() {
             <div className="[word-break:break-word] flex flex-col font-sans font-medium justify-center leading-[0] not-italic relative shrink-0 text-[16px] text-[color:var(--role\/on-primary,white)] text-center whitespace-nowrap" data-node-id="I86:426;86:117">
               <p className="lh-auto">Continuer</p>
             </div>
-          </div>) : (<div className="bg-[var(--role\/soft,#ede7fb)] content-stretch flex h-[52px] items-center justify-center px-[24px] relative rounded-[50px] shrink-0 w-full" data-name="Btn · Continuer" aria-disabled="true"><div className="[word-break:break-word] flex flex-col font-sans font-medium justify-center leading-[0] not-italic relative shrink-0 text-[16px] text-[color:var(--color\/text-muted,#4b5563)] text-center whitespace-nowrap"><p className="lh-auto">Continuer</p></div></div>)}</div>
+          </div>) : (<div className="bg-[var(--role\/soft,#ede7fb)] content-stretch flex h-[52px] items-center justify-center px-[24px] relative rounded-[50px] shrink-0 w-full" data-name="Btn · Continuer" aria-disabled="true"><div className="[word-break:break-word] flex flex-col font-sans font-medium justify-center leading-[0] not-italic relative shrink-0 text-[16px] text-[color:var(--color\/text-muted,#4b5563)] text-center whitespace-nowrap"><p className="lh-auto">Continuer</p></div></div>)}
+          <BoutonGoogle
+            className="mt-[8px]"
+            lie={lie}
+            onSucces={(p) => {
+              if (suiteConnexionGoogle(navigate, p, 'choix') === 'memorise') setLie(p.email);
+            }}
+          />
+        </div>
       </div>
       <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] items-center justify-center relative shrink-0 w-[393px]" />
     </div>

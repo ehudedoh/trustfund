@@ -7,6 +7,8 @@ interface Courant {
   fournisseur?: string;
   /** contexte de la photo à prendre (B-36) : 'complement' | 'livraison' | 'demande' */
   preuve?: string;
+  /** photo conservée hors connexion, en attente de la suite du parcours */
+  preuveId?: string;
   /** filtres de l’annuaire (B-34 → B-33) */
   filtre?: { motCle: string; zone: string };
   /** résumé ouvert côté fournisseur : « b:<bénéficiaire> » ou « d:<dossier> » */

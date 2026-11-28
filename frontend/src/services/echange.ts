@@ -2,6 +2,7 @@
 import type { Dossier, EtatLocal, NotificationLocale, ResumeEchange } from '../data/types';
 import type { BrouillonDemande } from './demande';
 import { formatFcfa, nouvelId } from './format';
+import { publierNotification } from './notifsNavigateur';
 import { lireEtat, mettreAJourEtat } from './stockage';
 
 export const RESUME_VIDE: ResumeEchange = { objet: '', prix: '', statut: 'redaction' };
@@ -65,7 +66,17 @@ function ecrireResume(e: EtatLocal, ref: string, resume: ResumeEchange): EtatLoc
 }
 
 function notifier(e: EtatLocal, n: Omit<NotificationLocale, 'id' | 'date' | 'lue'>) {
-  e.notifications = [{ ...n, id: nouvelId('n'), date: new Date().toISOString(), lue: false }, ...e.notifications];
+  const complete = { ...n, id: nouvelId('n'), date: new Date().toISOString(), lue: false };
+  e.notifications = [complete, ...e.notifications];
+  publierNotification(complete.titre, complete.message);
+}
+
+/** Brouillon à relire, construit avec les éléments déjà saisis. La transcription d’appel reste à définir (cahier §4.3). */
+export function proposerResume(c: CibleResume, description = ''): { objet: string; prix: string } {
+  const objet = [c.objet, description.trim()].filter(Boolean).join('. ');
+  const lieu = c.quartier ? `Livraison : ${c.quartier}` : '';
+  const prix = [c.montant ? formatFcfa(c.montant) : '', lieu].filter(Boolean).join(' · ');
+  return { objet, prix };
 }
 
 export const echangeService = {

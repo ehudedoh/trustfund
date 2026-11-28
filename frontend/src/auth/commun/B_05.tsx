@@ -3,6 +3,11 @@
 import imgGroup from '../../assets/figma/group-cc049354.svg';
 import imgIcArrowRight from '../../assets/figma/ic-arrow-right-55887194.svg';
 import imgPagination from '../../assets/figma/pagination-eae07576.svg';
+import { useNavigate } from 'react-router-dom';
+import { useActions } from '../../app/actions';
+import { BoutonGoogle } from '../../components/ui/BoutonGoogle';
+import { comptesService } from '../../services/comptes';
+import { suiteConnexionGoogle } from './googleSuite';
 
 function PwaV2IndicateurDaccueilIOs({ className }: { className?: string }) {
   return (
@@ -13,6 +18,13 @@ function PwaV2IndicateurDaccueilIOs({ className }: { className?: string }) {
 }
 
 export default function B05EntreeLivrerIOs() {
+  const navigate = useNavigate();
+  useActions({
+    'name:Btn · Créer un compte': () => {
+      comptesService.annulerInscription();
+      navigate('/demarrage/b-06');
+    },
+  });
   return (
     <div className="bg-[var(--role\/page-bg,#f4f0fa)] content-stretch flex flex-col items-start relative size-full" data-node-id="86:274" data-name="B-05 · Entrée · Livrer · iOS">
       <div className="tf-statusbar h-[62px] relative shrink-0 w-[393px]" data-node-id="86:275" data-name="Barre d’état iOS">
@@ -126,6 +138,7 @@ export default function B05EntreeLivrerIOs() {
               <p className="lh-auto">Se connecter</p>
             </div>
           </div>
+          <BoutonGoogle onSucces={(p) => suiteConnexionGoogle(navigate, p, 'entree')} />
         </div>
       </div>
       <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] items-center justify-center relative shrink-0 w-[393px]" />

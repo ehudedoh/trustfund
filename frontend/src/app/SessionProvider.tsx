@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { regulariserAnciensVersements } from '../services/caisse';
 import { installerOutilDemo } from '../services/demo';
 import { preuvesService } from '../services/preuves';
 import { ecouterEtat, lireEtat } from '../services/stockage';
@@ -12,6 +13,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => ecouterEtat(refresh), [refresh]);
   useEffect(() => preuvesService.demarrerSyncAuto(), []);
   useEffect(() => installerOutilDemo(), []);
+  useEffect(() => regulariserAnciensVersements(), []);
 
   const session = etat.session;
   const compte = useMemo(

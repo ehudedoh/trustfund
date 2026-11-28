@@ -25,7 +25,7 @@ import {
 } from '../../services/vues';
 import { courantService } from '../../services/courant';
 import { EtatVide } from '../../components/ui/EtatVide';
-import { WidgetLivraison } from '../../components/ui/WidgetLivraison';
+import { CarteColisVide, WidgetLivraison } from '../../components/ui/WidgetLivraison';
 import { Segmented } from '../../components/ui/Segmented';
 
 function PwaV2IndicateurDaccueilIOs({ className }: { className?: string }) {
@@ -275,9 +275,9 @@ export default function B18AccueilIOs() {
             <input
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="Code dossier ou fournisseur"
+              placeholder={onglet === 'livraison' ? 'Code de suivi' : 'Code dossier ou fournisseur'}
               className="min-w-0 flex-1 bg-transparent font-sans text-[15px] font-medium text-[color:var(--color\/text,#111827)] outline-none placeholder:text-[#9CA3AF]"
-              aria-label="Code dossier ou fournisseur"
+              aria-label={onglet === 'livraison' ? 'Code de suivi' : 'Code dossier ou fournisseur'}
             />
             <button
               type="submit"
@@ -323,17 +323,14 @@ export default function B18AccueilIOs() {
               <>
                 <div className="mb-[12px] flex items-center justify-between">
                   <p className="font-sans text-[16px] font-semibold text-[color:var(--color\/text,#111827)]">
-                    Livraison à Lomé
+                    Colis en cours
                   </p>
                   <button
                     type="button"
                     onClick={() => ouvrirSuivi(livraison.dossierId)}
-                    className="flex size-[28px] items-center justify-center rounded-full bg-white text-[var(--role\/primary,#6d28d9)] shadow-[0px_2px_8px_0px_rgba(0,0,0,0.06)]"
-                    aria-label="Voir le suivi"
+                    className="text-[13px] font-medium text-[var(--role\/primary,#6d28d9)]"
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
-                      <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
+                    Voir le suivi
                   </button>
                 </div>
                 <WidgetLivraison
@@ -354,12 +351,7 @@ export default function B18AccueilIOs() {
                 />
               </>
             ) : (
-              <EtatVide
-                titre="Aucune livraison en cours"
-                texte="La carte et les colis apparaissent dès qu’un dossier part en livraison."
-                bouton="Nouvelle demande"
-                onClick={() => navigate('/beneficiaire/b-19')}
-              />
+              <CarteColisVide onDemander={() => navigate('/beneficiaire/b-19')} />
             )}
           </div>
         ) : (

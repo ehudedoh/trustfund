@@ -1,5 +1,6 @@
 import type { Compte, Role } from '../data/types';
 import { decouperNomComplet, nouvelId, normaliserTel } from './format';
+import { publierNotification } from './notifsNavigateur';
 import { creerSel, hasherPin } from './pin';
 import { lireEtat, mettreAJourEtat } from './stockage';
 
@@ -18,12 +19,45 @@ export const comptesService = {
     return lireEtat().comptes.find((c) => c.id === id);
   },
 
-  demarrerInscription(role: Role): void {
+  parGoogle(googleId: string): Compte | undefined {
+    return lireEtat().comptes.find((c) => c.googleId === googleId);
+  },
+
+  parEmail(email: string): Compte | undefined {
+    const n = email.trim().toLowerCase();
+    if (!n) return undefined;
+    return lireEtat().comptes.find((c) => c.email?.toLowerCase() === n);
+  },
+
+  /** Profil Google gardé avant le choix du rôle ou le formulaire. */
+  memoriserGoogle(profil: { sub: string; email: string; prenom: string; nom: string }): void {
     mettreAJourEtat((e) => ({
       ...e,
-      inscriptionEnCours: { role },
-      pinEnCours: undefined,
+      inscriptionEnCours: {
+        prenom: profil.prenom,
+        nom: profil.nom,
+        email: profil.email,
+        googleId: profil.sub,
+      },
     }));
+  },
+
+  annulerInscription(): void {
+    mettreAJourEtat((e) => ({ ...e, inscriptionEnCours: null, pinEnCours: undefined }));
+  },
+
+  demarrerInscription(role: Role): void {
+    mettreAJourEtat((e) => {
+      const g = e.inscriptionEnCours;
+      const google = g?.googleId
+        ? { prenom: g.prenom, nom: g.nom, email: g.email, googleId: g.googleId }
+        : {};
+      return {
+        ...e,
+        inscriptionEnCours: { role, ...google },
+        pinEnCours: undefined,
+      };
+    });
   },
 
   majInscription(patch: Partial<Compte> & { nomComplet?: string }): void {
@@ -55,6 +89,9 @@ export const comptesService = {
     if (comptesService.parTelephone(draft.telephone)) {
       throw new Error('Ce numéro a déjà un compte');
     }
+    if (draft.googleId && comptesService.parGoogle(draft.googleId)) {
+      throw new Error('Ce compte Google est déjà utilisé');
+    }
     const salt = await creerSel();
     const pinHash = await hasherPin(pin, salt);
     const compte: Compte = {
@@ -63,6 +100,8 @@ export const comptesService = {
       prenom: draft.prenom,
       nom: draft.nom ?? '',
       telephone: draft.telephone,
+      email: draft.email,
+      googleId: draft.googleId,
       telephonesSecondaires: [],
       structure: draft.structure ?? '',
       structuresSecondaires: [],
@@ -134,32 +173,64 @@ export const comptesService = {
 
   validerFournisseur(tel: string): void {
     const n = normaliserTel(tel);
-    mettreAJourEtat((e) => ({
-      ...e,
-      comptes: e.comptes.map((c) =>
-        c.role === 'fournisseur' && c.telephone === n
-          ? { ...c, statutInscription: 'valide' as const, motifRefus: undefined }
-          : c,
-      ),
-    }));
+    mettreAJourEtat((e) => {
+      const cible = e.comptes.find((c) => c.role === 'fournisseur' && c.telephone === n);
+      if (cible) {
+        const notif = { id: nouvelId('n'), compteId: cible.id, titre: 'Compte validé', message: 'Votre inscription est validée. Vous apparaissez dans l’annuaire.', date: new Date().toISOString(), lue: false };
+        e.notifications = [notif, ...e.notifications];
+        publierNotification(notif.titre, notif.message);
+      }
+      return {
+        ...e,
+        comptes: e.comptes.map((c) =>
+          c.role === 'fournisseur' && c.telephone === n
+            ? { ...c, statutInscription: 'valide' as const, motifRefus: undefined }
+            : c,
+        ),
+      };
+    });
   },
 
   refuserFournisseur(tel: string, motif: string): void {
     const n = normaliserTel(tel);
+    mettreAJourEtat((e) => {
+      const cible = e.comptes.find((c) => c.role === 'fournisseur' && c.telephone === n);
+      if (cible) {
+        const notif = { id: nouvelId('n'), compteId: cible.id, titre: 'Inscription à corriger', message: motif, date: new Date().toISOString(), lue: false };
+        e.notifications = [notif, ...e.notifications];
+        publierNotification(notif.titre, notif.message);
+      }
+      return {
+        ...e,
+        comptes: e.comptes.map((c) =>
+          c.role === 'fournisseur' && c.telephone === n
+            ? { ...c, statutInscription: 'a_corriger' as const, motifRefus: motif }
+            : c,
+        ),
+      };
+    });
+  },
+
+  suspendre(compteId: string, motif: string): void {
+    const now = new Date().toISOString();
     mettreAJourEtat((e) => ({
       ...e,
-      comptes: e.comptes.map((c) =>
-        c.role === 'fournisseur' && c.telephone === n
-          ? { ...c, statutInscription: 'a_corriger' as const, motifRefus: motif }
-          : c,
-      ),
+      comptes: e.comptes.map((c) => (c.id === compteId ? { ...c, suspendu: { motif, date: now } } : c)),
+      session: e.session?.compteId === compteId ? null : e.session,
+    }));
+  },
+
+  reactiver(compteId: string): void {
+    mettreAJourEtat((e) => ({
+      ...e,
+      comptes: e.comptes.map((c) => (c.id === compteId ? { ...c, suspendu: undefined } : c)),
     }));
   },
 
   annuaire(filtre?: { motCle?: string; zone?: string }) {
     return lireEtat()
       .comptes.filter(
-        (c) => c.role === 'fournisseur' && c.statutInscription === 'valide',
+        (c) => c.role === 'fournisseur' && c.statutInscription === 'valide' && !c.suspendu,
       )
       .filter((c) => {
         if (filtre?.motCle) {

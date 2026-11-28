@@ -6,7 +6,9 @@ import { useActions } from '../../app/actions';
 import { useRoleAuth } from '../commun/logique';
 import { cheminAuth } from '../../services/flux';
 import { useState } from 'react';
+import { BoutonGoogle } from '../../components/ui/BoutonGoogle';
 import { Saisie } from '../../components/ui/Saisie';
+import { suiteConnexionGoogle } from '../commun/googleSuite';
 import { compteMemorise } from '../commun/logique';
 import { sessionService } from '../../services/session';
 import { afficherTel } from '../../services/format';
@@ -90,6 +92,7 @@ export default function F18ConnexionIOs() {
               <p className="lh-auto">Créer un compte</p>
             </div>
           </div>
+          <BoutonGoogle onSucces={(p) => suiteConnexionGoogle(navigate, p, 'connexion', role)} />
         </div>
       </div>
       <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] items-center justify-center relative shrink-0 w-[393px]" />

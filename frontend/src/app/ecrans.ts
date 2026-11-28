@@ -117,8 +117,16 @@ export const ecrans: EcranDef[] = [
 ];
 
 /** Écrans ajoutés (pas de maquette Figma dédiée) : construits avec les composants Figma existants. */
-export const ecransAjoutes: EcranDef[] = (['beneficiaire', 'fournisseur', 'financier'] as const).flatMap((role) => [
-  { code: 'Mes informations', titre: 'Mes informations', role, chemin: `/${role}/compte/informations`, figmaId: '', Composant: lazy(() => import('../auth/commun/MesInformations')) },
-  { code: 'Changer PIN', titre: 'Changer le code PIN', role, chemin: `/${role}/compte/pin`, figmaId: '', Composant: lazy(() => import('../auth/commun/ChangerPin')) },
-  { code: 'Confidentialité', titre: 'Confidentialité', role, chemin: `/${role}/compte/confidentialite`, figmaId: '', Composant: lazy(() => import('../auth/commun/Confidentialite')) },
-]);
+export const ecransAjoutes: EcranDef[] = [
+  ...( ['beneficiaire', 'fournisseur', 'financier'] as const).flatMap((role) => [
+    { code: 'Mes informations', titre: 'Mes informations', role, chemin: `/${role}/compte/informations`, figmaId: '', Composant: lazy(() => import('../auth/commun/MesInformations')) },
+    { code: 'Changer PIN', titre: 'Changer le code PIN', role, chemin: `/${role}/compte/pin`, figmaId: '', Composant: lazy(() => import('../auth/commun/ChangerPin')) },
+    { code: 'Confidentialité', titre: 'Confidentialité', role, chemin: `/${role}/compte/confidentialite`, figmaId: '', Composant: lazy(() => import('../auth/commun/Confidentialite')) },
+  ]),
+  { code: 'Litige fournisseur', titre: 'Ouvrir un litige', role: 'fournisseur', chemin: '/fournisseur/litige', figmaId: '', Composant: lazy(() => import('../roles/commun/OuvrirLitige')) },
+  { code: 'Litige financier', titre: 'Ouvrir un litige', role: 'financier', chemin: '/financier/litige', figmaId: '', Composant: lazy(() => import('../roles/commun/OuvrirLitige')) },
+  { code: 'Preuve hors ligne', titre: 'Preuve hors connexion', role: 'beneficiaire', chemin: '/beneficiaire/preuve-hors-ligne', figmaId: '', Composant: lazy(() => import('../roles/beneficiaire/PreuveHorsLigne')) },
+  { code: 'Admin', titre: 'Administration', role: 'commun', chemin: '/admin', figmaId: '', Composant: lazy(() => import('../roles/commun/Admin')) },
+  { code: 'Recharger', titre: 'Recharger le compte', role: 'financier', chemin: '/financier/recharger', figmaId: '', Composant: lazy(() => import('../roles/financier/Recharger')) },
+  { code: 'Retirer', titre: 'Retirer le solde', role: 'fournisseur', chemin: '/fournisseur/retirer', figmaId: '', Composant: lazy(() => import('../roles/fournisseur/Retirer')) },
+];

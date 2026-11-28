@@ -7,8 +7,10 @@ import { useActions } from '../../app/actions';
 import { useRoleAuth } from '../commun/logique';
 import { cheminAuth, fluxService } from '../../services/flux';
 import { useState } from 'react';
+import { BoutonGoogle } from '../../components/ui/BoutonGoogle';
 import { Saisie } from '../../components/ui/Saisie';
 import { comptesService } from '../../services/comptes';
+import { suiteConnexionGoogle } from '../commun/googleSuite';
 import { smsService } from '../../services/sms';
 import { afficherTel, normaliserTel } from '../../services/format';
 
@@ -31,6 +33,7 @@ export default function F07CreationDuCompteIOs() {
     telephone: brouillon?.telephone ? afficherTel(brouillon.telephone) : '+228 ',
   });
   const [err, setErr] = useState<Record<string, string>>({});
+  const [lie, setLie] = useState(brouillon?.email ?? '');
   const maj = (cle: keyof typeof v) => (x: string) => setV((p) => ({ ...p, [cle]: x }));
   useActions({
     'name:Btn · Recevoir le code': () => {
@@ -140,6 +143,16 @@ export default function F07CreationDuCompteIOs() {
               <p className="lh-auto">Recevoir le code</p>
             </div>
           </div>
+          <BoutonGoogle
+            className="mt-[8px]"
+            lie={lie}
+            onSucces={(p) => {
+              if (suiteConnexionGoogle(navigate, p, 'inscription', role) === 'formulaire') {
+                if (p.nomComplet) setV((prev) => ({ ...prev, nomComplet: p.nomComplet }));
+                setLie(p.email);
+              }
+            }}
+          />
         </div>
       </div>
       <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] items-center justify-center relative shrink-0 w-[393px]" />

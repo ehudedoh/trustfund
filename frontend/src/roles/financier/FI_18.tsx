@@ -1,7 +1,7 @@
 // FI-18 · Accueil · iOS — généré depuis Figma (nœud 148:2701), fichier aknR4aqtzydmr2nDoQcutR.
 // Ne pas modifier à la main : la maquette Figma fait foi.
 import imgPwaV2IcBell from '../../assets/figma/pwa-v2-ic-bell-ff83d07f.svg';
-import imgIllustrationCoffre from '../../assets/figma/illustration-coffre-acd498e6.svg';
+import imgIllustrationCoffre from '../../assets/figma/illustration-coffre.png';
 import imgPwaV2IcHouse from '../../assets/figma/pwa-v2-ic-house-52b4e8cd.svg';
 import imgPwaV2IcClipboardMuted from '../../assets/figma/pwa-v2-ic-clipboard-muted-608bcb15.svg';
 import imgPwaV2IcPlusBlanc from '../../assets/figma/pwa-v2-ic-plus-blanc-bf86f012.svg';
@@ -36,6 +36,7 @@ export default function Fi18AccueilIOs() {
   useActions({
     '148:2724': () => navigate('/financier/compte/informations'),
     '148:2715': () => navigate('/financier/fi-25'),
+    '148:2729': () => navigate('/financier/recharger'),
     // « Valider un décaissement » : la prochaine tranche à verser, sinon la prochaine demande à examiner
     '148:2730': () => {
       const v = aVerser(etat)[0];
@@ -103,7 +104,7 @@ export default function Fi18AccueilIOs() {
             </div>
           </div>
           <div className="absolute left-[281px] size-[44px] top-[20px]" data-node-id="243:9965" data-name="Illustration coffre">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgIllustrationCoffre} />
+            <img alt="" className="absolute inset-0 size-full object-contain" src={imgIllustrationCoffre} />
           </div>
         </div>
         <div className="[word-break:break-word] content-stretch flex gap-[8px] items-start lh-auto not-italic overflow-clip relative shrink-0 w-full" data-node-id="148:2732" data-name="Frame">

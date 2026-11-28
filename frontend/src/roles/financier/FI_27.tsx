@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { useActions } from '../../app/actions';
 import { useSessionApp } from '../../app/sessionContext';
 import { courantService } from '../../services/courant';
+import { soldeDe } from '../../services/caisse';
 import { dossiersService } from '../../services/dossiers';
 import { formatFcfa } from '../../services/format';
 import { useState } from 'react';
@@ -28,11 +29,16 @@ export default function Fi27ConfirmerLePaiementIOs() {
   const d = etat.dossiers.find((x) => x.id === courantService.dossier());
   const t = trancheAVerser(d);
   const conversion = t?.conversion;
-  const pret = Boolean(t && conversion && t.score !== undefined && t.score >= 80 && !(d?.litige && !d.litige.traiteLe));
+  const dispo = compte ? soldeDe(etat.mouvements, compte.id) : 0;
+  const alerteSolde = t && dispo < t.montant
+    ? `Solde ${formatFcfa(dispo)}. Rechargez le compte avant de verser ${formatFcfa(t.montant)} au fournisseur.`
+    : '';
+  const pret = Boolean(t && conversion && t.score !== undefined && t.score >= 80 && !(d?.litige && !d.litige.traiteLe) && d?.fournisseurId && !alerteSolde);
   const bloque = !pret;
   const [erreur, setErreur] = useState('');
   useActions({
     '200:8880': () => {
+      if (alerteSolde) return navigate('/financier/recharger');
       if (!d || !t || !compte) return;
       const r = dossiersService.autoriserVersement(d.id, t.index, compte.id);
       if (!r.ok) return setErreur(r.erreur);
@@ -104,10 +110,10 @@ export default function Fi27ConfirmerLePaiementIOs() {
             </div>
             <div className="[word-break:break-word] content-stretch flex flex-[1_0_0] flex-col gap-[4px] items-start min-w-px overflow-clip relative" data-node-id="200:8877" data-name="Détail">
               <p className="font-logo font-bold leading-[21px] relative shrink-0 text-[15px] text-[color:var(--color\/text,#111827)] w-full" data-node-id="200:8878">
-                {pret ? 'Statut actuel : prêt à signer' : 'Statut actuel : non configuré'}
+                {pret ? 'Statut actuel : prêt à signer' : alerteSolde ? 'Statut actuel : solde insuffisant' : 'Statut actuel : non configuré'}
               </p>
-              <p className="font-sans font-normal leading-[18px] not-italic relative shrink-0 text-[13px] text-[color:var(--color\/text-muted,#4b5563)] w-full" data-node-id="200:8879" data-erreur={(erreur) ? "1" : undefined}>
-                {erreur || (pret && t && conversion ? `${formatFcfa(t.montant)} = ${(t.montant / conversion.taux).toFixed(2)} USDC · source ${conversion.source} · taux ${conversion.taux} · ${formatDateFr(conversion.date)}` : 'Ces informations ne sont pas définies par le PDF. Aucun montant USDC ne doit être inventé.')}
+              <p className="font-sans font-normal leading-[18px] not-italic relative shrink-0 text-[13px] text-[color:var(--color\/text-muted,#4b5563)] w-full" data-node-id="200:8879" data-erreur={(erreur || alerteSolde) ? "1" : undefined}>
+                {erreur || alerteSolde || (pret && t && conversion ? `${formatFcfa(t.montant)} = ${(t.montant / conversion.taux).toFixed(2)} USDC · source ${conversion.source} · taux ${conversion.taux} · ${formatDateFr(conversion.date)}` : 'Ces informations ne sont pas définies par le PDF. Aucun montant USDC ne doit être inventé.')}
               </p>
             </div>
           </div>
@@ -115,7 +121,7 @@ export default function Fi27ConfirmerLePaiementIOs() {
         <div className="content-stretch flex flex-col gap-[8px] items-start overflow-clip relative shrink-0 w-full" data-node-id="216:10424" data-name="Zone basse · Actions">
           {bloque ? (<div className="bg-[var(--role\/soft,#ede7fb)] content-stretch flex h-[52px] items-center justify-center px-[24px] relative rounded-[50px] shrink-0 w-full" data-node-id="200:8880" data-name="PWA v2 / Bouton pill">
             <div className="[word-break:break-word] flex flex-col font-sans font-medium justify-center leading-[0] not-italic relative shrink-0 text-[16px] text-[color:var(--color\/text-muted,#4b5563)] text-center whitespace-nowrap" data-node-id="I200:8880;86:123">
-              <p className="lh-auto">Confirmer sur Solana</p>
+              <p className="lh-auto">{alerteSolde ? 'Recharger le compte' : 'Confirmer sur Solana'}</p>
             </div>
           </div>) : (<div className="bg-[var(--role\/primary,#6d28d9)] content-stretch drop-shadow-[0px_4px_5px_var(--role\/shadow-20,rgba(109,40,217,0.2))] flex h-[52px] items-center justify-center px-[24px] relative rounded-[50px] shrink-0 w-full" data-node-id="200:8880" data-name="PWA v2 / Bouton pill">
             <div className="[word-break:break-word] flex flex-col font-sans font-medium justify-center leading-[0] not-italic relative shrink-0 text-[16px] text-[color:var(--role\/on-primary,white)] text-center whitespace-nowrap" data-node-id="I200:8652;86:117">

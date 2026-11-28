@@ -121,6 +121,11 @@ export default function Fi21ExaminerLaDemandeIOs() {
               <p className="lh-auto">Refuser la demande</p>
             </div>
           </div>
+          {d && (
+            <button type="button" onClick={() => { courantService.ouvrirDossier(d.id); navigate('/financier/litige'); }} className="flex h-[52px] w-full items-center justify-center rounded-[50px] border-[1.5px] border-[var(--color\/border,#e5e7eb)] bg-white text-[16px] font-medium text-[var(--color\/brand,#6d28d9)]">
+              Ouvrir un litige
+            </button>
+          )}
         </div>
       </div>
       <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] items-center justify-center relative shrink-0 w-[393px]" />

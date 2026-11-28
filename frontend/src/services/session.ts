@@ -15,15 +15,22 @@ export const sessionService = {
     return comptesService.parId(s.compteId) ?? null;
   },
 
+  ouvrir(compte: Compte): { ok: true } | { ok: false; erreur: string } {
+    if (compte.suspendu) return { ok: false, erreur: `Compte suspendu. ${compte.suspendu.motif}` };
+    mettreAJourEtat((e) => ({
+      ...e,
+      session: { compteId: compte.id, role: compte.role, pinValide: false },
+    }));
+    return { ok: true };
+  },
+
   async connexion(telephone: string): Promise<{ ok: true; role: Role } | { ok: false; erreur: string }> {
     const n = normaliserTel(telephone);
     if (!n) return { ok: false, erreur: 'Numéro invalide (+228 + 8 chiffres)' };
     const compte = comptesService.parTelephone(n);
     if (!compte) return { ok: false, erreur: 'Aucun compte pour ce numéro' };
-    mettreAJourEtat((e) => ({
-      ...e,
-      session: { compteId: compte.id, role: compte.role, pinValide: false },
-    }));
+    const ouvert = this.ouvrir(compte);
+    if (!ouvert.ok) return ouvert;
     return { ok: true, role: compte.role };
   },
 

@@ -1,4 +1,4 @@
-import imgIllustrationEtatVide from '../../assets/figma/illustration-etat-vide-7968dbba.svg';
+import imgIllustrationEtatVide from '../../assets/figma/illustration-etat-vide.png';
 
 /**
  * État vide : même composition que l'état vide Figma FI-19b (illustration, titre Outfit, phrase, bouton violet),
@@ -7,8 +7,8 @@ import imgIllustrationEtatVide from '../../assets/figma/illustration-etat-vide-7
 export function EtatVide({ titre, texte, bouton, onClick }: { titre: string; texte: string; bouton?: string; onClick?: () => void }) {
   return (
     <div className="bg-[var(--color\/surface,white)] content-stretch flex flex-col gap-[8px] items-center justify-center px-[20px] py-[20px] relative rounded-[24px] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.05)] shrink-0 w-full" data-name="État vide">
-      <div className="h-[80px] relative shrink-0 w-[103px]">
-        <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgIllustrationEtatVide} />
+      <div className="h-[140px] relative shrink-0 w-[170px]">
+        <img alt="" className="absolute inset-0 size-full object-contain" src={imgIllustrationEtatVide} />
       </div>
       <p className="[word-break:break-word] font-logo font-bold lh-auto relative shrink-0 text-[#111827] text-[18px] text-center w-full">{titre}</p>
       <p className="[word-break:break-word] font-sans font-normal lh-auto not-italic relative shrink-0 text-[#6b7280] text-[14px] text-center w-full">{texte}</p>

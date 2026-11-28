@@ -8,6 +8,7 @@ import imgPwaV2IcClipboardMuted from '../../assets/figma/pwa-v2-ic-clipboard-mut
 import imgPwaV2IcPlusBlanc from '../../assets/figma/pwa-v2-ic-plus-blanc-bf86f012.svg';
 import imgPwaV2IcWallet from '../../assets/figma/pwa-v2-ic-wallet-e259bc59.svg';
 import imgPwaV2IcUserMuted from '../../assets/figma/pwa-v2-ic-user-muted-55348eb9.svg';
+import { BoutonAlertes } from '../../components/ui/BoutonAlertes';
 import { EtatVide } from '../../components/ui/EtatVide';
 import { useNavigate } from 'react-router-dom';
 import { useActions } from '../../app/actions';
@@ -70,6 +71,7 @@ export default function Fi25NotificationsIOs() {
         <p className="[word-break:break-word] font-logo font-bold lh-auto relative shrink-0 text-[28px] text-[color:var(--color\/text,#111827)] whitespace-nowrap" data-node-id="148:3175">
           Notifications
         </p>
+        <BoutonAlertes />
         {liste.length === 0 && (<EtatVide titre="Aucune notification pour l’instant" texte="Les demandes à examiner et les preuves livrées vous seront signalées ici." bouton="Voir les demandes" onClick={() => navigate('/financier/fi-19')} />)}
 {liste.map((it) => (<div key={it.id} onClick={() => ouvrir(it)} role="button" style={{ cursor: 'pointer' }} className="bg-[var(--color\/surface,white)] content-stretch flex gap-[10px] h-[100px] items-start p-[14px] relative rounded-[20px] shrink-0 w-[345px]" data-node-id="148:3176" data-name="Notification / Vignette · provisoire">
           <div className="relative shrink-0 size-[28px]" data-node-id="I148:3176;141:878" data-name="Dot wrap">

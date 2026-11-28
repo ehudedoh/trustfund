@@ -40,6 +40,7 @@ export default function B20NouvelleDemandeEtape24PiecesIOs() {
   const f = etat.comptes.find((c) => c.id === b.fournisseurId);
   const fournisseurNom = f ? f.nomFournisseur || f.structure : b.fournisseurExterneTel ? afficherTel(b.fournisseurExterneTel) : '';
   const [erreur, setErreur] = useState('');
+  const [file, setFile] = useState('');
   const cible = useRef<'devis' | 'parcelle'>('parcelle');
   useEffect(() => {
     if (compte && !b.objet) navigate('/beneficiaire/b-19', { replace: true });
@@ -51,6 +52,7 @@ export default function B20NouvelleDemandeEtape24PiecesIOs() {
     if (ancien) preuvesService.supprimer(ancien);
     demandeService.ecrire(cid, cible.current === 'devis' ? { photoDevis: m.id } : { photoParcelle: m.id });
     setErreur('');
+    setFile(m.enFile ? 'Photo conservée hors connexion. Elle partira au retour du réseau, avec l’heure de la prise.' : '');
   });
   useActions({
     '95:318': () => {
@@ -125,7 +127,7 @@ export default function B20NouvelleDemandeEtape24PiecesIOs() {
             Preuves de la demande
           </p>
           <p className="[word-break:break-word] font-sans font-normal leading-[18px] not-italic relative shrink-0 text-[13px] text-[color:var(--color\/text-muted,#4b5563)] w-full" data-node-id="95:308" data-erreur={(erreur) ? "1" : undefined}>
-            {erreur || 'Photographiez le besoin dans l’application. Le résumé confirmé accompagne la demande.'}
+            {erreur || file || 'Photographiez le besoin dans l’application. Le résumé confirmé accompagne la demande.'}
           </p>
         </div>
         <div className="content-stretch flex flex-[1_0_0] flex-col gap-[8px] items-start justify-center min-h-px relative w-full" data-node-id="216:9652" data-name="Zone centrale · Contenu">

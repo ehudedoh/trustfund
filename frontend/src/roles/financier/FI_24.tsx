@@ -31,7 +31,7 @@ export default function Fi24AutoriserLeVersementIOs() {
   const conversion = t?.conversion;
   const preuves = usePreuves(d?.id);
   const litige = Boolean(d?.litige && !d.litige.traiteLe);
-  const bloque = !t || litige || t.score === undefined || t.score < 80 || !conversion;
+  const bloque = !t || litige || !d?.fournisseurId || t.score === undefined || t.score < 80 || !conversion;
   const [erreurConv, setErreurConv] = useState(false);
   useEffect(() => {
     if (d) courantService.ouvrirDossier(d.id);
@@ -48,6 +48,7 @@ export default function Fi24AutoriserLeVersementIOs() {
       if (litige) return navigate('/financier/fi-28');
       if (t.score === undefined || t.score < 80) return navigate('/financier/fi-26');
       if (!conversion) return setErreurConv(true);
+      if (!d.fournisseurId) return;
       navigate('/financier/fi-27');
     },
     '200:8686': voirPhoto,
@@ -130,6 +131,11 @@ export default function Fi24AutoriserLeVersementIOs() {
               <p className="lh-auto">Consulter les preuves</p>
             </div>
           </div>
+          {d && !litige && (
+            <button type="button" onClick={() => { courantService.ouvrirDossier(d.id); navigate('/financier/litige'); }} className="flex h-[52px] w-full items-center justify-center rounded-[50px] border-[1.5px] border-[var(--color\/border,#e5e7eb)] bg-white text-[16px] font-medium text-[var(--color\/brand,#6d28d9)]">
+              Ouvrir un litige
+            </button>
+          )}
         </div>
       </div>
       <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] items-center justify-center relative shrink-0 w-[393px]" />

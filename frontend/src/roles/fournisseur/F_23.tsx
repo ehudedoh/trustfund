@@ -32,7 +32,10 @@ function PwaV2IcPlusBlanc({ className }: { className?: string }) {
 export default function F23RecevoirMesPaiementsIOs() {
   const navigate = useNavigate();
   const { compte } = useSessionApp();
-  useActions({ '200:5188': () => navigate('/fournisseur/f-21') });
+  useActions({
+    '200:5188': () => navigate('/fournisseur/f-21'),
+    '200:5182': () => navigate('/fournisseur/retirer'),
+  });
   return (
     <div className="bg-[var(--role\/page-bg,#f4f0fa)] content-stretch flex flex-col items-start relative size-full" data-node-id="143:1126" data-name="F-23 · Recevoir mes paiements · iOS">
       <div className="tf-statusbar h-[62px] relative shrink-0 w-[393px]" data-node-id="143:1127" data-name="Barre d’état iOS">
@@ -83,10 +86,10 @@ export default function F23RecevoirMesPaiementsIOs() {
             </div>
             <div className="[word-break:break-word] content-stretch flex flex-[1_0_0] flex-col gap-[4px] items-start min-w-px overflow-clip relative" data-node-id="200:5185" data-name="Détail">
               <p className="font-logo font-bold leading-[21px] relative shrink-0 text-[15px] text-[color:var(--color\/text,#111827)] w-full" data-node-id="200:5186">
-                Sans compte Solana
+                Retirer le solde
               </p>
               <p className="font-sans font-normal leading-[18px] not-italic relative shrink-0 text-[13px] text-[color:var(--color\/text-muted,#4b5563)] w-full" data-node-id="200:5187">
-                Aucune solution de retrait ou conversion n’est présumée.
+                Le solde reçu se retire ici, sur Flooz ou T-Money.
               </p>
             </div>
           </div>

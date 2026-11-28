@@ -8,6 +8,7 @@ import imgPwaV2IcHouse from '../../assets/figma/pwa-v2-ic-house-52b4e8cd.svg';
 import imgPwaV2IcClipboardMuted from '../../assets/figma/pwa-v2-ic-clipboard-muted-608bcb15.svg';
 import imgPwaV2IcTruckMuted from '../../assets/figma/pwa-v2-ic-truck-muted-a02be048.svg';
 import imgPwaV2IcUserMuted from '../../assets/figma/pwa-v2-ic-user-muted-55348eb9.svg';
+import { BoutonAlertes } from '../../components/ui/BoutonAlertes';
 import { EtatVide } from '../../components/ui/EtatVide';
 import { useNavigate } from 'react-router-dom';
 import { useActions } from '../../app/actions';
@@ -79,6 +80,7 @@ export default function F33NotificationsIOs() {
         <p className="[word-break:break-word] font-logo font-bold lh-auto relative shrink-0 text-[28px] text-[color:var(--color\/text,#111827)] whitespace-nowrap" data-node-id="143:1922">
           Notifications
         </p>
+        <BoutonAlertes />
         {liste.length === 0 && (<EtatVide titre="Aucune notification pour l’instant" texte="Les nouvelles commandes et les paiements reçus vous seront signalés ici." bouton="Voir mes commandes" onClick={() => navigate('/fournisseur/f-24')} />)}
 {liste.map((it) => (<div key={it.id} onClick={() => ouvrir(it)} role="button" style={{ cursor: 'pointer' }} className="bg-[var(--color\/surface,white)] content-stretch flex gap-[10px] h-[100px] items-start p-[14px] relative rounded-[20px] shrink-0 w-[345px]" data-node-id="143:1923" data-name="Notification / Vignette · provisoire">
           <div className="relative shrink-0 size-[28px]" data-node-id="I143:1923;141:878" data-name="Dot wrap">

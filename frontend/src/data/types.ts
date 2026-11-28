@@ -14,6 +14,9 @@ export interface Compte {
   nom: string;
   /** Identifiant de connexion, format +228XXXXXXXX */
   telephone: string;
+  /** Renseignés quand le compte a été ouvert avec Google. */
+  email?: string;
+  googleId?: string;
   telephonesSecondaires: string[];
   structure: string;
   structuresSecondaires: string[];
@@ -31,6 +34,8 @@ export interface Compte {
   compteSolana?: string;
   statutInscription?: StatutInscriptionFournisseur;
   motifRefus?: string;
+  /** Suspension par l’administrateur (cahier §2.4, §9.4). */
+  suspendu?: { motif: string; date: string };
 }
 
 export interface Session {
@@ -107,6 +112,25 @@ export interface Dossier {
   complement?: { message: string; date: string; demandePar?: string; photoId?: string; fourniLe?: string };
   clotureLe?: string;
   signalementFournisseurExterne?: boolean;
+  /** Financier qui a engagé les fonds. Le versement part de son solde. */
+  financierId?: string;
+}
+
+/** Livre de caisse. Le montant est toujours un entier FCFA strictement positif. */
+export interface Mouvement {
+  id: string;
+  date: string;
+  nature: 'recharge' | 'versement' | 'retrait';
+  montant: number;
+  /** Compte débité. Absent quand l’argent entre de l’extérieur. */
+  debitId?: string;
+  /** Compte crédité. Absent quand l’argent sort vers l’extérieur. */
+  creditId?: string;
+  dossierId?: string;
+  trancheIndex?: number;
+  /** Référence du dépôt, ou numéro qui reçoit le retrait. */
+  reference?: string;
+  moyen?: 'flooz' | 'tmoney' | 'virement';
 }
 
 export interface Commande {
@@ -160,6 +184,8 @@ export interface EtatLocal {
   historique: EntreeHistorique[];
   notifications: NotificationLocale[];
   transactions: TransactionLocale[];
+  /** Entrées et sorties de caisse. Le solde d’un compte se calcule ici. */
+  mouvements: Mouvement[];
   /** Brouillons de formulaires (ex. nouvelle demande) */
   brouillons: Record<string, unknown>;
   /** Inscription en cours (avant compte finalisé) */
@@ -175,6 +201,7 @@ export const ETAT_INITIAL: EtatLocal = {
   historique: [],
   notifications: [],
   transactions: [],
+  mouvements: [],
   brouillons: {},
   inscriptionEnCours: null,
 };

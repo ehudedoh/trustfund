@@ -11,6 +11,7 @@ import imgIcFolder from '../../assets/figma/ic-folder-6fc4b70a.svg';
 import imgIcPlus from '../../assets/figma/ic-plus-d6e3ecc2.svg';
 import imgIcPath from '../../assets/figma/ic-path-6c0e6164.svg';
 import imgIcUser from '../../assets/figma/ic-user-1c4bad51.svg';
+import { BoutonAlertes } from '../../components/ui/BoutonAlertes';
 import { EtatVide } from '../../components/ui/EtatVide';
 import { useNavigate } from 'react-router-dom';
 import { useActions } from '../../app/actions';
@@ -73,6 +74,7 @@ export default function B32NotificationsIOs() {
         <p className="[word-break:break-word] font-logo font-bold leading-[34px] relative shrink-0 text-[28px] text-[color:var(--color\/text,#111827)] w-full" data-node-id="95:1199">
           Notifications
         </p>
+        <BoutonAlertes />
         {liste.length === 0 && (<EtatVide titre="Aucune notification pour l’instant" texte="Les étapes de votre dossier vous seront signalées ici." bouton="Voir mon dossier" onClick={() => navigate('/beneficiaire/b-23')} />)}
 {liste.map((it) => typeNotif(it) === 'livraison' ? (<div key={it.id} onClick={() => ouvrir(it)} role="button" style={{ cursor: 'pointer' }} className="bg-[var(--color\/surface,white)] content-stretch drop-shadow-[0px_4px_8px_rgba(0,0,0,0.05)] flex gap-[12px] items-center px-[14px] py-[12px] relative rounded-[18px] shrink-0 w-full" data-node-id="148:2208" data-name="Vignette · Livraison">
           <div className="bg-[var(--color\/brand-soft,#ede9fe)] content-stretch flex items-center justify-center overflow-clip relative rounded-[20px] shrink-0 size-[40px]" data-node-id="I148:2208;148:2197" data-name="Pastille">

@@ -49,7 +49,7 @@ export default function F26PhotographierLetapeIOs() {
     const m = await preuvesService.capturer({ dossierId: d.id, etape: d.etape, blob });
     setEnvoi(false);
     courantService.maj({ preuve: m.id });
-    navigate('/fournisseur/f-27');
+    navigate(m.enFile ? '/fournisseur/f-28' : '/fournisseur/f-27');
   });
   useActions({
     '200:5254': () => {

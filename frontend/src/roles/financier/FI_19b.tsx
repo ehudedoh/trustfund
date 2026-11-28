@@ -3,7 +3,7 @@
 import imgPwaV2IcPlusBlanc from '../../assets/figma/pwa-v2-ic-plus-blanc-bf86f012.svg';
 import imgGroup from '../../assets/figma/group-cc049354.svg';
 import imgPwaV2IcBell from '../../assets/figma/pwa-v2-ic-bell-ff83d07f.svg';
-import imgIllustrationEtatVide from '../../assets/figma/illustration-etat-vide-7968dbba.svg';
+import imgIllustrationEtatVide from '../../assets/figma/illustration-etat-vide.png';
 import imgPwaV2IcHouseMuted from '../../assets/figma/pwa-v2-ic-house-muted-4782ff01.svg';
 import imgPwaV2IcClipboard from '../../assets/figma/pwa-v2-ic-clipboard-2810c326.svg';
 import imgPwaV2IcWallet from '../../assets/figma/pwa-v2-ic-wallet-e259bc59.svg';
@@ -75,7 +75,7 @@ export default function Fi19BTransactionsVideIOs() {
         </p>
         <div className="content-stretch flex flex-[1_0_0] flex-col gap-[8px] items-center justify-center min-h-px overflow-clip py-[24px] relative w-full" data-node-id="257:11261" data-name="État vide · Transactions">
           <div className="h-[170px] relative shrink-0 w-[220px]" data-node-id="257:11262" data-name="Illustration · État vide">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgIllustrationEtatVide} />
+            <img alt="" className="absolute inset-0 size-full object-contain" src={imgIllustrationEtatVide} />
           </div>
           <p className="[word-break:break-word] font-logo font-bold lh-auto min-w-full relative shrink-0 text-[#111827] text-[20px] text-center w-[min-content]" data-node-id="257:11274">
             Aucune transaction pour l’instant

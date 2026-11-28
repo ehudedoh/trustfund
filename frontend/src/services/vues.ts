@@ -1,5 +1,6 @@
 /** Données préparées pour l'affichage des écrans (calculées depuis les données saisies, jamais en dur). */
 import type { Compte, Dossier, EntreeHistorique, EtatLocal } from '../data/types';
+import { soldeDe } from './caisse';
 import { formatDateFr, formatFcfa, raccourcirHash } from './format';
 
 export interface LigneHistorique {
@@ -349,7 +350,7 @@ export function suiviLivraisonBeneficiaire(etat: EtatLocal, compte: Compte): Sui
     : 'F';
   const depart = lieuCourtLome(four?.zoneIntervention || four?.ville, 'Tokoin');
   const arrivee = lieuCourtLome(d.quartier || compte.ville, 'Agoè-Nyivé');
-  const ancreEta = d.payeLe ?? d.creeLe;
+  const ancreEta = d.tranches.find((t) => t.payeLe)?.payeLe ?? d.creeLe;
   const minutesBase = phase === 'en_route' ? 25 : phase === 'preparation' ? 40 : 5;
 
   return construireSuivi({
@@ -422,7 +423,7 @@ export function boutiqueFournisseur(etat: EtatLocal, compte: Compte) {
     });
   return {
     ventes: formatFcfa(ventes),
-    ligne: `${livrees} commande${livrees > 1 ? 's' : ''} livrée${livrees > 1 ? 's' : ''}  ·  ${compte.zoneIntervention || compte.ville}`,
+    ligne: `Solde ${formatFcfa(soldeDe(etat.mouvements, compte.id))}  ·  ${livrees} livrée${livrees > 1 ? 's' : ''}`,
     largeur: dossiers.length ? Math.round((livrees / dossiers.length) * 100) : 0,
     commandes,
   };
@@ -438,7 +439,6 @@ export function fondsFinancier(etat: EtatLocal, compte: Compte) {
   const decaisseJour = txs.filter((t) => t.date.startsWith(aujourdhui)).reduce((a, t) => a + t.montant, 0);
   const valides = etat.dossiers.filter((d) => d.montantValide);
   const engage = valides.reduce((a, d) => a + (d.montantValide ?? 0), 0);
-  const actifs = etat.dossiers.filter((d) => d.etape !== 'cloture').length;
   const maintenant = new Date();
   const mois = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(maintenant.getFullYear(), maintenant.getMonth() - 5 + i, 1);
@@ -448,7 +448,7 @@ export function fondsFinancier(etat: EtatLocal, compte: Compte) {
   const max = Math.max(...mois.map((m) => m.valeur), 0);
   return {
     sequestre: formatFcfa(Math.max(0, engage - decaisse)),
-    ligne: `${actifs} dossier${actifs > 1 ? 's' : ''} actif${actifs > 1 ? 's' : ''}  ·  ${compte.ville}`,
+    ligne: `${formatFcfa(soldeDe(etat.mouvements, compte.id))} disponibles  ·  Recharger`,
     engage: formatFcfa(engage),
     programmes: `Programmes ${maintenant.getFullYear()}`,
     decaisse: formatFcfa(decaisse),

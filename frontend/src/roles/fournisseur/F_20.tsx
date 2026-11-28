@@ -2,7 +2,7 @@
 // Ne pas modifier à la main : la maquette Figma fait foi.
 import imgPwaV2IcPlusBlanc from '../../assets/figma/pwa-v2-ic-plus-blanc-bf86f012.svg';
 import imgPwaV2IcBell from '../../assets/figma/pwa-v2-ic-bell-ff83d07f.svg';
-import imgIllustrationCoffre from '../../assets/figma/illustration-coffre-acd498e6.svg';
+import imgIllustrationCoffre from '../../assets/figma/illustration-coffre.png';
 import imgPwaV2IcClipboard from '../../assets/figma/pwa-v2-ic-clipboard-8e42faa0.svg';
 import imgPwaV2IcPackage from '../../assets/figma/pwa-v2-ic-package-ab7699d3.svg';
 import imgPwaV2IcTruck from '../../assets/figma/pwa-v2-ic-truck-3f5e8adb.svg';
@@ -46,6 +46,8 @@ export default function F20AccueilIOs() {
   useActions({
     '143:922': () => navigate('/fournisseur/compte/informations'),
     '143:913': () => navigate('/fournisseur/f-33'),
+    '143:933': () => navigate('/fournisseur/retirer'),
+    '143:954': () => navigate('/fournisseur/retirer'),
   });
   return (
     <div className="bg-[var(--role\/page-bg,#f4f0fa)] content-stretch flex flex-col items-start relative size-full" data-node-id="143:899" data-name="F-20 · Accueil · iOS">
@@ -105,7 +107,7 @@ export default function F20AccueilIOs() {
             </div>
           </div>
           <div className="absolute left-[281px] size-[44px] top-[20px]" data-node-id="243:9945" data-name="Illustration coffre">
-            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgIllustrationCoffre} />
+            <img alt="" className="absolute inset-0 size-full object-contain" src={imgIllustrationCoffre} />
           </div>
         </div>
         <div className="content-stretch flex items-start justify-between overflow-clip relative shrink-0 w-full" data-node-id="143:938" data-name="Frame">
