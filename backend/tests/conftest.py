@@ -1,5 +1,5 @@
-from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from types import SimpleNamespace
 from uuid import UUID, uuid4
 
@@ -13,49 +13,118 @@ from app.models.enums import UserRole
 from app.services.supabase_client import get_supabase_service
 
 TEST_JWT_SECRET = "phase3-test-jwt-secret-not-for-production"
+_SUPABASE_PATCH_TARGETS = (
+    "app.services.profile_service.get_supabase_service",
+    "app.services.project_service.get_supabase_service",
+    "app.services.supplier_service.get_supabase_service",
+    "app.services.tranche_service.get_supabase_service",
+    "app.services.audit_service.get_supabase_service",
+)
 
 
-class FakeProfilesTable:
-    def __init__(self, rows: list[dict]) -> None:
-        self.rows = rows
-        self._filters: dict[str, str] = {}
-        self._updates: dict | None = None
+def _jsonish(value):
+    if isinstance(value, UUID):
+        return str(value)
+    if isinstance(value, Decimal):
+        return format(value, "f")
+    if hasattr(value, "value") and not isinstance(value, (str, int, float, bool)):
+        return value.value
+    return value
 
-    def select(self, *_args, **_kwargs) -> "FakeProfilesTable":
+
+class FakeTable:
+    def __init__(self, store: dict[str, list[dict]], name: str) -> None:
+        self.store = store
+        self.name = name
+        self._op = "select"
+        self._filters: list[tuple[str, object]] = []
+        self._payload = None
+        self._limit: int | None = None
+
+    def select(self, *_args, **_kwargs) -> "FakeTable":
+        self._op = "select"
         return self
 
-    def eq(self, column: str, value: str) -> "FakeProfilesTable":
-        self._filters[column] = str(value)
+    def insert(self, payload) -> "FakeTable":
+        self._op = "insert"
+        self._payload = payload
         return self
 
-    def limit(self, *_args, **_kwargs) -> "FakeProfilesTable":
+    def update(self, payload: dict) -> "FakeTable":
+        self._op = "update"
+        self._payload = payload
         return self
 
-    def update(self, payload: dict) -> "FakeProfilesTable":
-        self._updates = dict(payload)
+    def delete(self) -> "FakeTable":
+        self._op = "delete"
         return self
+
+    def eq(self, column: str, value) -> "FakeTable":
+        self._filters.append((column, value))
+        return self
+
+    def limit(self, count: int) -> "FakeTable":
+        self._limit = count
+        return self
+
+    def _matches(self, row: dict) -> bool:
+        return all(str(row.get(column)) == str(value) for column, value in self._filters)
 
     def execute(self) -> SimpleNamespace:
-        matched = [
-            row
-            for row in self.rows
-            if all(str(row.get(key)) == value for key, value in self._filters.items())
-        ]
-        if self._updates is not None:
+        rows = self.store.setdefault(self.name, [])
+        matched = [row for row in rows if self._matches(row)]
+        now = datetime.now(timezone.utc).isoformat()
+        if self._op == "select":
+            data = matched[: self._limit] if self._limit is not None else matched
+            return SimpleNamespace(data=data, count=len(matched))
+        if self._op == "insert":
+            items = self._payload if isinstance(self._payload, list) else [self._payload]
+            created = []
+            for item in items:
+                row = {key: _jsonish(val) for key, val in dict(item).items()}
+                row.setdefault("id", str(uuid4()))
+                row.setdefault("created_at", now)
+                row.setdefault("updated_at", now)
+                rows.append(row)
+                created.append(row)
+            return SimpleNamespace(data=created)
+        if self._op == "update":
+            payload = {key: _jsonish(val) for key, val in dict(self._payload).items()}
+            updated = []
             for row in matched:
-                row.update(self._updates)
-                row["updated_at"] = datetime.now(timezone.utc).isoformat()
-            self._updates = None
-        return SimpleNamespace(data=matched)
+                row.update(payload)
+                row["updated_at"] = now
+                updated.append(row)
+            return SimpleNamespace(data=updated)
+        if self._op == "delete":
+            self.store[self.name] = [row for row in rows if not self._matches(row)]
+            return SimpleNamespace(data=matched)
+        return SimpleNamespace(data=[])
 
 
 class FakeSupabase:
-    def __init__(self, rows: list[dict]) -> None:
-        self.rows = rows
+    def __init__(
+        self,
+        rows: list[dict] | None = None,
+        tables: dict[str, list[dict]] | None = None,
+    ) -> None:
+        self.tables: dict[str, list[dict]] = {
+            name: list(items) for name, items in (tables or {}).items()
+        }
+        if rows is not None:
+            self.tables["profiles"] = list(rows)
+        for name in (
+            "profiles",
+            "projects",
+            "suppliers",
+            "project_suppliers",
+            "tranches",
+            "audit_logs",
+        ):
+            self.tables.setdefault(name, [])
 
-    def table(self, name: str) -> FakeProfilesTable:
-        assert name == "profiles"
-        return FakeProfilesTable(self.rows)
+    def table(self, name: str) -> FakeTable:
+        return FakeTable(self.tables, name)
 
 
 @pytest.fixture
@@ -69,6 +138,7 @@ def jwt_secret(monkeypatch: pytest.MonkeyPatch) -> str:
     get_supabase_service.cache_clear()
     monkeypatch.setenv("SUPABASE_JWT_SECRET", TEST_JWT_SECRET)
     monkeypatch.setenv("SUPABASE_JWT_AUDIENCE", "authenticated")
+    monkeypatch.setenv("SOLANA_PROGRAM_ID", "")
     get_settings.cache_clear()
     yield TEST_JWT_SECRET
     get_settings.cache_clear()
@@ -97,6 +167,10 @@ def make_access_token(
     return jwt.encode(payload, secret, algorithm="HS256")
 
 
+def auth_header(user_id: UUID, secret: str = TEST_JWT_SECRET) -> dict[str, str]:
+    return {"Authorization": f"Bearer {make_access_token(user_id, secret)}"}
+
+
 def profile_row(user_id: UUID, role: UserRole = UserRole.BENEFICIARY) -> dict:
     now = datetime.now(timezone.utc).isoformat()
     return {
@@ -110,17 +184,22 @@ def profile_row(user_id: UUID, role: UserRole = UserRole.BENEFICIARY) -> dict:
     }
 
 
+def patch_supabase(monkeypatch: pytest.MonkeyPatch, fake: FakeSupabase) -> None:
+    for target in _SUPABASE_PATCH_TARGETS:
+        monkeypatch.setattr(target, lambda fake=fake: fake)
+
+
 @pytest.fixture
 def beneficiary_id() -> UUID:
     return uuid4()
 
 
 @pytest.fixture
-def fake_beneficiary(monkeypatch: pytest.MonkeyPatch, beneficiary_id: UUID) -> UUID:
+def fake_beneficiary(
+    monkeypatch: pytest.MonkeyPatch, beneficiary_id: UUID
+) -> UUID:
     fake = FakeSupabase([profile_row(beneficiary_id, UserRole.BENEFICIARY)])
-    monkeypatch.setattr(
-        "app.services.profile_service.get_supabase_service", lambda: fake
-    )
+    patch_supabase(monkeypatch, fake)
     return beneficiary_id
 
 
@@ -128,7 +207,32 @@ def fake_beneficiary(monkeypatch: pytest.MonkeyPatch, beneficiary_id: UUID) -> U
 def fake_admin(monkeypatch: pytest.MonkeyPatch) -> UUID:
     user_id = uuid4()
     fake = FakeSupabase([profile_row(user_id, UserRole.ADMIN)])
-    monkeypatch.setattr(
-        "app.services.profile_service.get_supabase_service", lambda: fake
-    )
+    patch_supabase(monkeypatch, fake)
     return user_id
+
+
+@pytest.fixture
+def domain(monkeypatch: pytest.MonkeyPatch, jwt_secret: str) -> SimpleNamespace:
+    beneficiary = uuid4()
+    sponsor = uuid4()
+    admin = uuid4()
+    other = uuid4()
+    fake = FakeSupabase(
+        tables={
+            "profiles": [
+                profile_row(beneficiary, UserRole.BENEFICIARY),
+                profile_row(sponsor, UserRole.SPONSOR),
+                profile_row(admin, UserRole.ADMIN),
+                profile_row(other, UserRole.BENEFICIARY),
+            ]
+        }
+    )
+    patch_supabase(monkeypatch, fake)
+    return SimpleNamespace(
+        db=fake,
+        beneficiary=beneficiary,
+        sponsor=sponsor,
+        admin=admin,
+        other=other,
+        secret=jwt_secret,
+    )

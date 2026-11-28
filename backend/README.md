@@ -7,6 +7,7 @@ API REST FastAPI pour le MVP TrustFund (Dev3pack Global Solana Hackathon 2026).
 - Phase 1 : socle FastAPI (`/health`, Swagger, configuration).
 - Phase 2 : schéma PostgreSQL, RLS, buckets Storage privés, client Supabase serveur.
 - Phase 3 : vérification JWT, `/profiles/me`, rôles, route admin protégée.
+- Phase 4 : projets, fournisseurs, liste blanche, tranches. Le financement prépare le métier, sans succès Solana simulé.
 
 ## Supabase (phase 2)
 
@@ -68,7 +69,7 @@ pytest -q
 
 ## Structure
 
-Voir `BACKEND_SPEC.md`. Projets, fournisseurs et tranches arrivent à la phase 4.
+Voir `BACKEND_SPEC.md`. Preuves et Lia arrivent aux phases 5 et 6.
 
 Les tests marqués `integration` appellent un projet Supabase réel et sont ignorés si les variables d’environnement manquent :
 

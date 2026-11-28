@@ -1,8 +1,11 @@
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import admin, auth, profiles
+from app.api.v1.endpoints import admin, auth, profiles, projects, suppliers, tranches
 
 api_router = APIRouter()
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
 api_router.include_router(profiles.router, prefix="/profiles", tags=["profiles"])
+api_router.include_router(projects.router, prefix="/projects", tags=["projects"])
+api_router.include_router(suppliers.router, prefix="/suppliers", tags=["suppliers"])
+api_router.include_router(tranches.router, prefix="/tranches", tags=["tranches"])
 api_router.include_router(admin.router, prefix="/admin", tags=["admin"])
