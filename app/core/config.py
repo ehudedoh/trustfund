@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     talk_ia_model_name: str = "gemini-3.8-flash"
     internal_api_key: str = ""
+    identity_signing_secret: str = ""
+    identity_signing_secret_previous: str = ""
+    identity_issuer: str = "trustfund-backend"
+    identity_audience: str = "talk-ia"
+    identity_max_ttl_seconds: int = 900
+    identity_clock_skew_seconds: int = 30
     rate_limit_per_minute: int = 60
     session_ttl_seconds: int = 3600
     max_message_chars: int = 2000

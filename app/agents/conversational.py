@@ -29,6 +29,7 @@ class ConversationalAgent(BaseAgent):
             role=request.role,
             project_id=request.project_id,
             request_id=request.request_id,
+            dossier_ids=request.dossier_ids,
         )
         registry = build_registry(ctx)
         specs = [ToolSpec.model_validate(item) for item in registry.specs_for(request.role)]

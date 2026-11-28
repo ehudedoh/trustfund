@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.anomalies.journal import MemoryAnomalyJournal
 from app.core.config import Settings
+from app.core.identity import issue_token
 from app.llm.fake import FakeLLMProvider
 from app.main import create_app
 from app.services.sessions import MemorySessionStore
@@ -29,6 +30,12 @@ def settings(tmp_path) -> Settings:
         gemini_api_key="",
         talk_ia_model_name="fake-model",
         internal_api_key="test-key",
+        identity_signing_secret="identity-secret-test",
+        identity_signing_secret_previous="identity-secret-previous",
+        identity_issuer="trustfund-backend",
+        identity_audience="talk-ia",
+        identity_max_ttl_seconds=900,
+        identity_clock_skew_seconds=30,
         demo_mode=False,
         max_message_chars=200,
         max_history_messages=6,
@@ -72,6 +79,24 @@ def client(settings, fake_llm):
         yield test_client
 
 
+def identity_headers(
+    settings: Settings,
+    *,
+    user_id: str = "user-a",
+    role: str = "beneficiaire",
+    dossier_ids: list[str] | None = None,
+    **claims,
+) -> dict:
+    token = issue_token(
+        settings,
+        user_id=user_id,
+        role=role,
+        dossier_ids=["demo-event", "demo-ferme", "demo-campus"] if dossier_ids is None else dossier_ids,
+        **claims,
+    )
+    return {"X-Internal-Key": settings.internal_api_key, "X-User-Identity": token}
+
+
 @pytest.fixture
-def auth() -> dict:
-    return {"X-Internal-Key": "test-key"}
+def auth(settings) -> dict:
+    return identity_headers(settings)

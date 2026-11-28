@@ -34,13 +34,14 @@ Invoke-RestMethod http://127.0.0.1:8000/health
 
 Chat :
 
+Le chat exige deux en-têtes : `X-Internal-Key` et `X-User-Identity`. Le second est un jeton HMAC émis par le backend (`iss`, `aud`, `iat`, `exp`, `user_id`, `role`, `dossier_ids`). Le corps ne porte ni rôle ni utilisateur. Voir `docs/backend_contract.md`.
+
 ```powershell
-$headers = @{ "X-Internal-Key" = "talk-ia-local-dev" }
-$body = @{
-  message = "Comment fonctionne une tranche ?"
-  user_id = "user-1"
-  role = "beneficiaire"
-} | ConvertTo-Json
+$headers = @{
+  "X-Internal-Key" = $env:INTERNAL_API_KEY
+  "X-User-Identity" = $env:TALK_IA_TOKEN
+}
+$body = @{ message = "Comment fonctionne une tranche ?" } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/chat -Headers $headers -ContentType "application/json" -Body $body
 ```
 

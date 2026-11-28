@@ -4,7 +4,7 @@
 def test_routes_to_conversational(client, auth):
     response = client.post(
         "/api/v1/chat",
-        json={"message": "Comment fonctionne une tranche ?", "user_id": "u", "role": "beneficiaire"},
+        json={"message": "Comment fonctionne une tranche ?"},
         headers=auth,
     )
     assert response.status_code == 200
@@ -14,7 +14,7 @@ def test_routes_to_conversational(client, auth):
 def test_disabled_document_agent_is_honest(client, auth):
     response = client.post(
         "/api/v1/chat",
-        json={"message": "Analyse cette facture s'il te plaît", "user_id": "u", "role": "financeur"},
+        json={"message": "Analyse cette facture s'il te plaît"},
         headers=auth,
     )
     body = response.json()
@@ -26,12 +26,12 @@ def test_disabled_document_agent_is_honest(client, auth):
 def test_disabled_vision_and_financial(client, auth):
     photo = client.post(
         "/api/v1/chat",
-        json={"message": "Analyse cette photo du chantier", "user_id": "u", "role": "beneficiaire"},
+        json={"message": "Analyse cette photo du chantier"},
         headers=auth,
     )
     budget = client.post(
         "/api/v1/chat",
-        json={"message": "Quel est le budget du projet ?", "user_id": "u", "role": "financeur"},
+        json={"message": "Quel est le budget du projet ?"},
         headers=auth,
     )
     assert photo.json()["agent_used"] == "vision"

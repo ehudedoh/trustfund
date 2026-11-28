@@ -24,8 +24,13 @@ class GeminiProvider(LLMProvider):
             raise LLMError("invalid_key")
         if self._client is None:
             from google import genai
+            from google.genai import types
 
-            self._client = genai.Client(api_key=self.settings.gemini_api_key)
+            timeout_ms = max(1, int(self.settings.llm_timeout_seconds * 1000))
+            self._client = genai.Client(
+                api_key=self.settings.gemini_api_key,
+                http_options=types.HttpOptions(timeout=timeout_ms),
+            )
         return self._client
 
     async def generate(self, request: LLMRequest) -> LLMResponse:
@@ -72,7 +77,7 @@ def _contents(messages: list[LLMMessage]) -> list:
             payload = _as_dict(message.content)
             contents.append(
                 types.Content(
-                    role="tool",
+                    role="user",
                     parts=[
                         types.Part.from_function_response(
                             name=message.tool_name or "outil",

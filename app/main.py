@@ -11,7 +11,7 @@ from app.api.routes import router
 from app.backend.client import build_backend
 from app.channels.base import TextChatChannel
 from app.core.config import Settings, get_settings
-from app.core.logging import configure_logging
+from app.core.logging import configure_logging, install_secret_filter
 from app.core.security import RateLimiter
 from app.llm import build_llm
 from app.services.memory import MemoryService
@@ -43,6 +43,15 @@ def create_app(
 ) -> FastAPI:
     configure_logging()
     settings = settings or get_settings()
+    install_secret_filter(
+        [
+            settings.gemini_api_key,
+            settings.internal_api_key,
+            settings.identity_signing_secret,
+            settings.identity_signing_secret_previous,
+            settings.backend_api_key,
+        ]
+    )
     llm = llm or build_llm(settings)
     solana = solana or SolanaReader(
         settings.solana_rpc_url,

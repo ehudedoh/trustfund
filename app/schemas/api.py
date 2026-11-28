@@ -21,10 +21,12 @@ class Attachment(BaseModel):
 
 
 class ChatIn(BaseModel):
+    """Le rôle et l'utilisateur viennent du jeton, pas de ce corps."""
+
+    model_config = ConfigDict(extra="forbid")
+
     message: str
     session_id: str | None = None
-    user_id: str = Field(min_length=1, max_length=80)
-    role: str
     project_id: str | None = None
     locale: str = "fr"
     attachments: list[Attachment] = Field(default_factory=list)
@@ -35,13 +37,6 @@ class ChatIn(BaseModel):
         if not value or not value.strip():
             raise ValueError("Le message est vide.")
         return value.strip()
-
-    @field_validator("role")
-    @classmethod
-    def known_role(cls, value: str) -> str:
-        from app.schemas.roles import canonical_role
-
-        return canonical_role(value)
 
 
 class UsageOut(BaseModel):
@@ -79,16 +74,11 @@ class HealthOut(BaseModel):
 
 
 class DecisionIn(BaseModel):
+    """La personne qui décide est celle du jeton signé."""
+
+    model_config = ConfigDict(extra="forbid")
+
     decision: Literal["confirmed", "false_alarm", "needs_investigation"]
-    role: str
-    user_id: str = Field(min_length=1, max_length=80)
-
-    @field_validator("role")
-    @classmethod
-    def known_role(cls, value: str) -> str:
-        from app.schemas.roles import canonical_role
-
-        return canonical_role(value)
 
 
 class DecisionOut(BaseModel):

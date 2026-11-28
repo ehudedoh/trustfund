@@ -26,6 +26,12 @@ class AntifraudAgent(BaseAgent):
                 model=self.services.settings.talk_ia_model_name,
             )
         dossier_id = request.project_id or _dossier_in_text(request.message)
+        if dossier_id and dossier_id not in request.dossier_ids:
+            return AgentResult(
+                reply="Ce dossier est hors de votre périmètre.",
+                agent_name=self.name,
+                model=self.services.settings.talk_ia_model_name,
+            )
         if not dossier_id:
             return AgentResult(
                 reply=(
@@ -43,6 +49,7 @@ class AntifraudAgent(BaseAgent):
             role=request.role,
             project_id=request.project_id,
             request_id=request.request_id,
+            dossier_ids=request.dossier_ids,
         )
         report = await check_dossier(ctx, dossier_id)
         grounded = public_summary(report, request.role)

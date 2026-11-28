@@ -9,6 +9,7 @@ class AgentRequest(BaseModel):
     role: str
     locale: str = "fr"
     project_id: str | None = None
+    dossier_ids: list[str] = Field(default_factory=list)
     attachments: list[dict] = Field(default_factory=list)
     history: list[dict] = Field(default_factory=list)
     request_id: str = ""

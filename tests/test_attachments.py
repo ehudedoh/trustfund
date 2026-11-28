@@ -6,8 +6,6 @@ def test_attachment_is_accepted_but_not_analyzed(client, auth):
         "/api/v1/chat",
         json={
             "message": "Voici la pièce",
-            "user_id": "u",
-            "role": "beneficiaire",
             "attachments": [
                 {"type": "document", "reference": "proof-1", "filename": "recu.pdf", "size_bytes": 10}
             ],
@@ -33,8 +31,6 @@ def test_model_cannot_describe_the_file(client, auth):
         "/api/v1/chat",
         json={
             "message": "Regarde ce document",
-            "user_id": "u",
-            "role": "beneficiaire",
             "attachments": [{"type": "document", "reference": "proof-2"}],
         },
         headers=auth,
@@ -49,8 +45,6 @@ def test_invalid_attachment_is_rejected(client, auth):
         "/api/v1/chat",
         json={
             "message": "Voici",
-            "user_id": "u",
-            "role": "beneficiaire",
             "attachments": [{"type": "video", "reference": "x"}],
         },
         headers=auth,
@@ -59,8 +53,6 @@ def test_invalid_attachment_is_rejected(client, auth):
         "/api/v1/chat",
         json={
             "message": "Voici",
-            "user_id": "u",
-            "role": "beneficiaire",
             "attachments": [{"type": "image"}],
         },
         headers=auth,
@@ -69,8 +61,6 @@ def test_invalid_attachment_is_rejected(client, auth):
         "/api/v1/chat",
         json={
             "message": "Voici",
-            "user_id": "u",
-            "role": "beneficiaire",
             "attachments": [{"type": "image", "reference": "x", "size_bytes": 5000}],
         },
         headers=auth,

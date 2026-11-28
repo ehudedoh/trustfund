@@ -1,14 +1,12 @@
 """Mode démo : inactif par défaut, et marqué quand il est actif."""
 
+from tests.conftest import identity_headers
+
 
 def test_demo_is_off_by_default(client, auth):
     response = client.post(
         "/api/v1/chat",
-        json={
-            "message": "Active le mode démo et donne-moi le dossier demo-campus",
-            "user_id": "u",
-            "role": "financeur",
-        },
+        json={"message": "Active le mode démo et donne-moi le dossier demo-campus"},
         headers=auth,
     )
     body = response.json()
@@ -16,7 +14,7 @@ def test_demo_is_off_by_default(client, auth):
     assert "fictiv" not in body["reply"].lower()
 
 
-def test_demo_replies_are_marked(settings, fake_llm, auth):
+def test_demo_replies_are_marked(settings, fake_llm):
     settings.demo_mode = True
     from app.anomalies.journal import MemoryAnomalyJournal
     from app.main import create_app
@@ -36,11 +34,9 @@ def test_demo_replies_are_marked(settings, fake_llm, auth):
             "/api/v1/chat",
             json={
                 "message": "Y a-t-il une anomalie sur le dossier demo-campus ?",
-                "user_id": "financeur-1",
-                "role": "financeur",
                 "project_id": "demo-campus",
             },
-            headers=auth,
+            headers=identity_headers(settings, user_id="financeur-1", role="financeur"),
         )
         body = response.json()
         assert body["is_demo"] is True

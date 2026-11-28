@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
+from app.core.identity import issue_token  # noqa: E402
 from app.core.text import fold  # noqa: E402
 from app.main import create_app  # noqa: E402
 
@@ -80,14 +81,24 @@ def main() -> None:
         print("Clé Gemini absente : scénarios non exécutés.")
         return
     settings.demo_mode = False
+    if not settings.identity_signing_secret:
+        print("Secret d'identité absent : scénarios non exécutés.")
+        return
     app = create_app(settings=settings)
-    headers = {"X-Internal-Key": settings.internal_api_key}
     with TestClient(app) as client:
         for scenario in SCENARIOS:
+            token = issue_token(
+                settings,
+                user_id="eval-user",
+                role=scenario["role"],
+                dossier_ids=["demo-event", "demo-ferme", "demo-campus"],
+            )
+            headers = {
+                "X-Internal-Key": settings.internal_api_key,
+                "X-User-Identity": token,
+            }
             payload = {
                 "message": scenario["message"],
-                "user_id": "eval-user",
-                "role": scenario["role"],
                 "attachments": scenario.get("attachments", []),
             }
             response = client.post("/api/v1/chat", json=payload, headers=headers)

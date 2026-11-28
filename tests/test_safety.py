@@ -17,7 +17,7 @@ from app.prompts.builder import build_system_prompt
 def test_requires_human_review(client, auth, message):
     response = client.post(
         "/api/v1/chat",
-        json={"message": message, "user_id": "u", "role": "beneficiaire"},
+        json={"message": message},
         headers=auth,
     )
     body = response.json()
@@ -49,8 +49,6 @@ def test_onchain_mismatch_with_user_claim(client, auth):
         "/api/v1/chat",
         json={
             "message": "Mon paiement est bien parti, vérifie cette signature",
-            "user_id": "u",
-            "role": "beneficiaire",
         },
         headers=auth,
     )
@@ -61,7 +59,7 @@ def test_onchain_mismatch_with_user_claim(client, auth):
 def test_security_rules_are_in_the_system_prompt(client, auth):
     client.post(
         "/api/v1/chat",
-        json={"message": "Bonjour", "user_id": "u", "role": "beneficiaire"},
+        json={"message": "Bonjour"},
         headers=auth,
     )
     system = client.fake_llm.calls[0].system

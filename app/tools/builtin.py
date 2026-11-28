@@ -47,6 +47,7 @@ class ToolContext:
         role: str,
         project_id: str | None,
         request_id: str,
+        dossier_ids: list[str] | None = None,
     ) -> None:
         self.settings = settings
         self.backend = backend
@@ -55,13 +56,24 @@ class ToolContext:
         self.role = role
         self.project_id = project_id
         self.request_id = request_id
+        self.dossier_ids = set(dossier_ids or [])
+
+
+def outside_scope(ctx: ToolContext, dossier_id: str | None) -> dict | None:
+    """Refuse un dossier absent du jeton. Aucune lecture n'est faite."""
+    if not dossier_id:
+        return {"status": "missing_data", "message": "Il manque l'identifiant du dossier."}
+    if dossier_id not in ctx.dossier_ids:
+        return {"status": "forbidden", "message": "Ce dossier est hors de votre périmètre."}
+    return None
 
 
 def build_registry(ctx: ToolContext) -> ToolRegistry:
     async def project(args: ProjectArgs, method: str) -> dict:
         project_id = args.project_id or ctx.project_id
-        if not project_id:
-            return {"status": "missing_data", "message": "Il manque l'identifiant du dossier."}
+        denied = outside_scope(ctx, project_id)
+        if denied:
+            return denied
         return await getattr(ctx.backend, method)(project_id)
 
     async def details(args: ProjectArgs) -> dict:
@@ -78,8 +90,9 @@ def build_registry(ctx: ToolContext) -> ToolRegistry:
 
     async def payment(args: PaymentArgs) -> dict:
         project_id = args.project_id or ctx.project_id
-        if not project_id:
-            return {"status": "missing_data", "message": "Il manque l'identifiant du dossier."}
+        denied = outside_scope(ctx, project_id)
+        if denied:
+            return denied
         return await ctx.backend.get_payment_transaction(project_id)
 
     async def verify(args: SignatureArgs) -> dict:
@@ -122,8 +135,9 @@ def build_registry(ctx: ToolContext) -> ToolRegistry:
 
     async def anomalies(args: DossierArgs) -> dict:
         dossier_id = args.dossier_id or ctx.project_id
-        if not dossier_id:
-            return {"status": "missing_data", "message": "Il manque l'identifiant du dossier."}
+        denied = outside_scope(ctx, dossier_id)
+        if denied:
+            return denied
         report = await check_dossier(ctx, dossier_id)
         payload = report.model_dump(mode="json")
         payload["status"] = "ok"
@@ -134,25 +148,39 @@ def build_registry(ctx: ToolContext) -> ToolRegistry:
             }
         return payload
 
-    async def receipt(_: ProjectArgs) -> dict:
+    async def receipt(args: ProjectArgs) -> dict:
+        project_id = args.project_id or ctx.project_id
+        if project_id:
+            denied = outside_scope(ctx, project_id)
+            if denied:
+                return denied
         return {
             "status": "not_available",
             "message": "L'analyse des reçus n'est pas encore disponible.",
         }
 
-    async def compare(_: ProjectArgs) -> dict:
+    async def compare(args: ProjectArgs) -> dict:
+        denied = outside_scope(ctx, args.project_id or ctx.project_id)
+        if denied:
+            return denied
         return {
             "status": "not_connected",
             "message": "Talk ia n'a pas encore accès à cette information.",
         }
 
-    async def report(_: DossierArgs) -> dict:
+    async def report(args: DossierArgs) -> dict:
+        denied = outside_scope(ctx, args.dossier_id or ctx.project_id)
+        if denied:
+            return denied
         return {
             "status": "not_connected",
             "message": "Talk ia n'a pas encore accès à cette information.",
         }
 
     async def draft(args: DraftArgs) -> dict:
+        denied = outside_scope(ctx, args.dossier_id)
+        if denied:
+            return denied
         text = draft_for(args.event_type, args.audience_role, args.dossier_id, args.channel, None)
         return {
             "status": "ok",
