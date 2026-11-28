@@ -5,7 +5,8 @@ API REST FastAPI pour le MVP TrustFund (Dev3pack Global Solana Hackathon 2026).
 ## Phases
 
 - Phase 1 : socle FastAPI (`/health`, Swagger, configuration).
-- Phase 2 : schéma PostgreSQL, RLS, buckets Storage privés, client Supabase serveur. Pas encore de routes métier ni d’auth JWT.
+- Phase 2 : schéma PostgreSQL, RLS, buckets Storage privés, client Supabase serveur.
+- Phase 3 : vérification JWT, `/profiles/me`, rôles, route admin protégée.
 
 ## Supabase (phase 2)
 
@@ -23,7 +24,14 @@ API REST FastAPI pour le MVP TrustFund (Dev3pack Global Solana Hackathon 2026).
 
 La clé `SUPABASE_SERVICE_ROLE_KEY` contourne le RLS. Elle ne doit jamais partir dans le frontend, les logs ou le dépôt. Les politiques RLS protègent un accès direct client ; l’API devra quand même contrôler les permissions (phase 3).
 
-Le rôle `admin` ne peut pas être choisi à l’inscription (trigger `handle_new_user`). Utiliser plus tard `scripts/init_admin.py`.
+Le rôle `admin` ne peut pas être choisi à l’inscription (trigger `handle_new_user`) :
+
+```bash
+cd backend
+python scripts/init_admin.py <USER_UUID>
+```
+
+Le frontend s’authentifie avec Supabase Auth et envoie `Authorization: Bearer <access_token>`. Le rôle applicatif est lu dans `profiles`, jamais dans le claim JWT `role` (rôle Postgres).
 
 ## Installation locale
 
@@ -60,7 +68,7 @@ pytest -q
 
 ## Structure
 
-Voir `BACKEND_SPEC.md`. Auth JWT, projets et preuves arrivent aux phases suivantes.
+Voir `BACKEND_SPEC.md`. Projets, fournisseurs et tranches arrivent à la phase 4.
 
 Les tests marqués `integration` appellent un projet Supabase réel et sont ignorés si les variables d’environnement manquent :
 

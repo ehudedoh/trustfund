@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
     supabase_jwt_secret: str = ""
+    supabase_jwt_audience: str = "authenticated"
     proofs_bucket: str = "proofs"
     audio_bucket: str = "audio"
 
