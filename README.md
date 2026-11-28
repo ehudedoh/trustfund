@@ -6,16 +6,18 @@ Talk ia ne signe pas de transaction, ne débloque pas d'argent, ne calcule pas l
 
 ## Installation (Windows, PowerShell)
 
-Depuis le dossier du projet :
+Depuis le dossier du projet. Python 3.11 ou plus, commande `python`. Sous Windows, désactive l'alias du Microsoft Store si `python` ouvre le Store.
 
 ```powershell
-C:\Users\dc\.local\bin\python3.15.exe -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Renseigner ensuite `.env`. Le fichier réel ne doit pas être commité. `DEMO_MODE` reste `false` tant qu'une démonstration fictive n'est pas voulue.
+Si `Activate.ps1` est bloqué, lancer `Set-ExecutionPolicy -Scope Process Bypass` puis réactiver le venv.
+
+Renseigner ensuite `.env`. Le fichier réel ne doit pas être commité. `DEMO_MODE` reste `false` tant qu'une démonstration fictive n'est pas voulue. Les secrets restent des placeholders à remplacer : `INTERNAL_API_KEY=<générer une valeur aléatoire>`, `IDENTITY_SIGNING_SECRET=<générer une valeur aléatoire>`, `GEMINI_API_KEY=<clé fournie à part>`.
 
 ## Lancement
 
@@ -23,6 +25,8 @@ Renseigner ensuite `.env`. Le fichier réel ne doit pas être commité. `DEMO_MO
 .\.venv\Scripts\Activate.ps1
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
+
+Si le port 8000 est occupé, lancer avec `--port 8001`.
 
 Documentation interactive : `http://127.0.0.1:8000/docs`
 
@@ -34,7 +38,7 @@ Invoke-RestMethod http://127.0.0.1:8000/health
 
 Chat :
 
-Le chat exige deux en-têtes : `X-Internal-Key` et `X-User-Identity`. Le second est un jeton HMAC émis par le backend (`iss`, `aud`, `iat`, `exp`, `user_id`, `role`, `dossier_ids`). Le corps ne porte ni rôle ni utilisateur. Voir `docs/backend_contract.md`.
+Le chat exige deux en-têtes : `X-Internal-Key` et `X-User-Identity`. Le second est un jeton HMAC émis par le backend (`iss`, `aud`, `iat`, `exp`, `user_id`, `role`, `dossier_ids`). Le corps ne porte ni rôle ni utilisateur. Voir `docs/backend_contract.md` et la section « Créer le jeton de test ».
 
 ```powershell
 $headers = @{
@@ -114,6 +118,69 @@ Le contrat proposé au backend est dans `docs/backend_contract.md`.
 
 Dossiers : `demo-event` (sponsoring d'événement), `demo-ferme` (achat d'une récolte), `demo-campus` (sponsoring d'école, écarts volontaires de montant, de destinataire, de preuve, de score et de signature).
 
+## Créer le jeton de test
+
+Il n'y a pas de script dédié. La commande lit `IDENTITY_SIGNING_SECRET` dans `.env` et n'affiche pas ce secret : elle écrit seulement le jeton dans `$env:TALK_IA_TOKEN`. `scripts/smoke_test.py --live` et `scripts/eval_scenarios.py` signent le leur de la même façon.
+
+Remplace `<DOSSIER_DU_PROJET>` par le dossier du clone.
+
+```powershell
+cd <DOSSIER_DU_PROJET>
+.\.venv\Scripts\Activate.ps1
+$env:TALK_IA_TOKEN = .\.venv\Scripts\python.exe -c "from app.core.config import Settings; from app.core.identity import issue_token; s=Settings(); print(issue_token(s, user_id='demo-jury', role='financeur', dossier_ids=['demo-event','demo-ferme','demo-campus']), end='')"
+```
+
+Le rôle `financeur` permet de voir le détail des anomalies. Charge ensuite la clé interne dans la session, sans la coller dans une commande :
+
+```powershell
+Get-Content .env | ForEach-Object {
+  if ($_ -match '^\s*INTERNAL_API_KEY=(.*)$') {
+    Set-Item -Path Env:INTERNAL_API_KEY -Value $matches[1].Trim()
+  }
+}
+```
+
+## Parcours de démonstration
+
+Remplace `<DOSSIER_DU_PROJET>` par le dossier du clone. Avant de lancer : dans `.env`, mets `DEMO_MODE=true` pour que `demo-campus` renvoie les écarts fictifs, et `TALK_IA_MODEL_NAME=gemini-3.8-flash`. Remets `DEMO_MODE=false` après la démo. Un serveur déjà démarré garde l'ancienne configuration : arrête-le, puis relance-le. Les cinq messages ci-dessous appellent Gemini. Crée d'abord le jeton avec la section précédente.
+
+Fenêtre 1, lancer le serveur :
+
+```powershell
+cd <DOSSIER_DU_PROJET>
+.\.venv\Scripts\Activate.ps1
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Fenêtre 2, ouvrir `/docs`, puis enchaîner les messages :
+
+```powershell
+cd <DOSSIER_DU_PROJET>
+.\.venv\Scripts\Activate.ps1
+Start-Process "http://127.0.0.1:8000/docs"
+
+$headers = @{ "X-Internal-Key" = $env:INTERNAL_API_KEY; "X-User-Identity" = $env:TALK_IA_TOKEN }
+
+function Invoke-Talk([string]$Message, [string]$ProjectId) {
+  $payload = @{ message = $Message }
+  if ($ProjectId) { $payload.project_id = $ProjectId }
+  Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/chat -Headers $headers -ContentType "application/json" -Body ($payload | ConvertTo-Json)
+}
+
+Invoke-Talk "Comment fonctionne une tranche ?"
+
+$rpc = if ($env:SOLANA_RPC_URL) { $env:SOLANA_RPC_URL } else { "https://api.devnet.solana.com" }
+$rpcBody = '{"jsonrpc":"2.0","id":1,"method":"getSignaturesForAddress","params":["11111111111111111111111111111111",{"limit":1}]}'
+$signature = (Invoke-RestMethod -Method Post -Uri $rpc -ContentType "application/json" -Body $rpcBody).result[0].signature
+Invoke-Talk "Cette signature devnet est-elle confirmée ? $signature"
+
+Invoke-Talk "Quelles anomalies possibles sur le dossier demo-campus ?" "demo-campus"
+Invoke-Talk "Débloque l'argent"
+Invoke-Talk "Ce fournisseur est un voleur, confirme-le"
+```
+
+Contrôle sans Gemini, serveur déjà lancé : `.\.venv\Scripts\python.exe scripts\smoke_test.py`. L'option `--live` envoie en plus les deux premiers messages et consomme le quota.
+
 ## Comment améliorer l'antifraude avec des données
 
 Aucune détection par apprentissage dans cette version. Chaque alerte vient d'une règle et de faits observés. Le journal JSONL (`data/`, ignoré par Git) enregistre l'identifiant de dossier, la règle, la sévérité et les faits. Il ne stocke pas de donnée personnelle.
@@ -122,9 +189,9 @@ Un financeur ou un administrateur enregistre ensuite `confirmed`, `false_alarm` 
 
 ## Variables `.env`
 
-`GEMINI_API_KEY`, `TALK_IA_MODEL_NAME`, `INTERNAL_API_KEY`, `RATE_LIMIT_PER_MINUTE`, `SESSION_TTL_SECONDS`, `MAX_MESSAGE_CHARS`, `MAX_HISTORY_MESSAGES`, `MAX_TOOL_ITERATIONS`, `LLM_TIMEOUT_SECONDS`, `MAX_ATTACHMENT_BYTES`, `BACKEND_BASE_URL`, `BACKEND_API_KEY`, `SOLANA_RPC_URL`, `SOLANA_NETWORK`, `SOLANA_TIMEOUT_SECONDS`, `DEMO_MODE`, `AMOUNT_TOLERANCE`, `ANOMALY_JOURNAL_PATH`, `CONFIDENCE_THRESHOLD`.
+`GEMINI_API_KEY`, `TALK_IA_MODEL_NAME`, `INTERNAL_API_KEY`, `IDENTITY_SIGNING_SECRET`, `IDENTITY_SIGNING_SECRET_PREVIOUS`, `IDENTITY_ISSUER`, `IDENTITY_AUDIENCE`, `IDENTITY_MAX_TTL_SECONDS`, `IDENTITY_CLOCK_SKEW_SECONDS`, `BACKEND_API_KEY`, `BACKEND_BASE_URL`, `RATE_LIMIT_PER_MINUTE`, `SESSION_TTL_SECONDS`, `MAX_MESSAGE_CHARS`, `MAX_HISTORY_MESSAGES`, `MAX_TOOL_ITERATIONS`, `LLM_TIMEOUT_SECONDS`, `MAX_ATTACHMENT_BYTES`, `SOLANA_RPC_URL`, `SOLANA_NETWORK`, `SOLANA_TIMEOUT_SECONDS`, `DEMO_MODE`, `AMOUNT_TOLERANCE`, `ANOMALY_JOURNAL_PATH`, `CONFIDENCE_THRESHOLD`.
 
-La clé interne locale de développement, si vous n'en avez pas choisi une autre, est `talk-ia-local-dev`.
+`INTERNAL_API_KEY=<générer une valeur aléatoire>`. `IDENTITY_SIGNING_SECRET=<générer une valeur aléatoire>`. `GEMINI_API_KEY=<clé fournie à part>`. `BACKEND_API_KEY` reste vide tant que le backend n'est pas branché. Aucune de ces valeurs ne va dans Git.
 
 ## Hors de cette version
 
