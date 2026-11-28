@@ -21,6 +21,7 @@ Fichiers : `logo/` et `favicon/`. **Utiliser uniquement ces fichiers. Ne jamais 
 | `favicon/favicon.svg`, `favicon-32.png` | Symbole violet 28 px dans 32 px, transparent | `<link rel="icon">` |
 | `favicon/icon-192.png` | Symbole violet dans 192 px, transparent | manifest `icons` (purpose `any`) |
 | `favicon/pwa-512-maskable.png` / `.svg` | Fond plein `#6D28D9`, symbole blanc de 256 px centré (50 %), dans la zone de sécurité (cercle de 80 %) | manifest `icons` (purpose `maskable`) |
+| `branding_presence.svg` / `.jpg` | Planche icône PWA + badge notif + onglet navigateur sombre | Présence marque (réf. marketing / handoff) |
 
 - Le symbole est exporté des vecteurs des composants « Logo / Icône » (page Charte `0:1`, composants `4:27`, `4:35`, `45:100`, `45:107`), **sans le carré de 128 px et sans l'ombre portée** que porte le composant `4:27` dans Figma.
 - Le mot « TrustFund » est en **Outfit Bold**, converti en tracés dans les SVG. Proportions : symbole 46 px, espace 27 px, texte 40 px (repris du bloc « Horizontal clair » `4:89` de la page Charte : icône 80 px avec 17 px de marge interne, espace 10 px).
@@ -128,6 +129,7 @@ Autres valeurs relevées sur les écrans (pas des variables) : gris `#6B7280`, `
   - En attente : `#FFF1E0` / `#B45309`.
   - Rejeté : `#FDE8E8` / `#B42318`.
   - Info : `#EDE7FB` / `#4C1D95`.
+- **Badge notif (cloche accueil)** : pastille blanche 18 px, chiffre Inter SemiBold 10 `#111827`, anneau page-bg ; affiché seulement s’il reste des non lues (composant `BadgeNotif`).
 - **Cartes** : blanches, rayon 24 (lignes) ou 28 (carte solde `#EDE7FB`), padding 20, ombre carte.
 - **Raccourcis** : rond blanc 56 px, icône 22, libellé Inter Medium 11, espace 8.
 - **Icônes** : voir `../icones/ICONES.md` (Feather, au trait, `currentColor`).

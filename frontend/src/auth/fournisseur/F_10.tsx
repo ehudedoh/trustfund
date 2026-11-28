@@ -1,8 +1,6 @@
 // F-10 · Code renvoyé · iOS — généré depuis Figma (nœud 129:3543), fichier aknR4aqtzydmr2nDoQcutR.
 // Ne pas modifier à la main : la maquette Figma fait foi.
 import imgIcCaretLeft from '../../assets/figma/ic-caret-left-a0b62310.svg';
-import imgEllipse from '../../assets/figma/ellipse-9a1c8890.svg';
-import imgEllipse1 from '../../assets/figma/ellipse-3060a168.svg';
 import imgIcCheck from '../../assets/figma/ic-check-d9d224dc.svg';
 import { useNavigate } from 'react-router-dom';
 import { useActions } from '../../app/actions';
@@ -11,6 +9,7 @@ import { cheminAuth } from '../../services/flux';
 import { useState } from 'react';
 import { telephoneEnCours } from '../commun/logique';
 import { smsService } from '../../services/sms';
+import { CompteReboursCercle } from '../../components/ui/CompteReboursCercle';
 
 function PwaV2IndicateurDaccueilIOs({ className }: { className?: string }) {
   return (
@@ -26,11 +25,15 @@ export default function F10CodeRenvoyeIOs() {
   const tel = telephoneEnCours();
   const [code, setCode] = useState('');
   const [erreur, setErreur] = useState('');
+  const [peutRenvoyer, setPeutRenvoyer] = useState(false);
+  const [relance, setRelance] = useState(0);
   const renvoyer = () => {
+    if (!peutRenvoyer) return;
     smsService.envoyer(tel);
     setCode('');
     setErreur('');
-    navigate(cheminAuth(role, 10), { replace: true });
+    setPeutRenvoyer(false);
+    setRelance((n) => n + 1);
   };
   const saisirCode = (brut: string) => {
     const c = brut.replace(/\D/g, '').slice(0, 6);
@@ -136,21 +139,18 @@ export default function F10CodeRenvoyeIOs() {
           </div>
           <div className="content-stretch flex flex-col gap-[8px] items-center relative shrink-0 w-full" data-node-id="129:3568" data-name="Frame">
             <div className="content-stretch flex flex-col items-center overflow-clip relative shrink-0" data-node-id="129:3569" data-name="Minuteur">
-              <div className="overflow-clip relative shrink-0 size-[72px]" data-node-id="129:3570" data-name="Cercle">
-                <div className="absolute left-[4px] size-[64px] top-[4px]" data-node-id="129:3571" data-name="Ellipse">
-                  <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
-                </div>
-                <div className="absolute left-[4px] size-[64px] top-[4px]" data-node-id="129:3572" data-name="Ellipse">
-                  <div className="absolute inset-[-3.91%_-3.91%_-3.91%_15.15%]">
-                    <img alt="" className="block max-w-none size-full" src={imgEllipse1} />
-                  </div>
-                </div>
-                <p className="-translate-x-1/2 [word-break:break-word] absolute font-sans font-semibold lh-auto left-[32px] not-italic text-[14px] text-[color:var(--color\/text,#111827)] text-center top-[28px] whitespace-nowrap" data-node-id="129:3573">
-                  0:30
-                </p>
-              </div>
+              <CompteReboursCercle
+                nodeId="129:3570"
+                dureeSec={30}
+                relanceCle={relance}
+                onTermine={() => setPeutRenvoyer(true)}
+              />
             </div>
-            <p data-name="Lien · Renvoyer" className="[word-break:break-word] font-sans font-normal lh-auto not-italic relative shrink-0 text-[14px] text-[color:var(--role\/primary,#6d28d9)] text-center whitespace-nowrap" data-node-id="164:2145">
+            <p
+              data-name="Lien · Renvoyer"
+              className={`[word-break:break-word] font-sans font-normal lh-auto not-italic relative shrink-0 text-[14px] text-center whitespace-nowrap ${peutRenvoyer ? 'text-[color:var(--role\/primary,#6d28d9)]' : 'text-[color:var(--color\/text-muted,#4b5563)] opacity-40'}`}
+              data-node-id="164:2145"
+            >
               Renvoyer le code
             </p>
           </div>

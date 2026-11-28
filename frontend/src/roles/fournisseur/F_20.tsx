@@ -1,7 +1,6 @@
 // F-20 · Accueil · iOS — généré depuis Figma (nœud 143:899), fichier aknR4aqtzydmr2nDoQcutR.
 // Ne pas modifier à la main : la maquette Figma fait foi.
 import imgPwaV2IcPlusBlanc from '../../assets/figma/pwa-v2-ic-plus-blanc-bf86f012.svg';
-import imgGroup from '../../assets/figma/group-cc049354.svg';
 import imgPwaV2IcBell from '../../assets/figma/pwa-v2-ic-bell-ff83d07f.svg';
 import imgIllustrationCoffre from '../../assets/figma/illustration-coffre-acd498e6.svg';
 import imgPwaV2IcClipboard from '../../assets/figma/pwa-v2-ic-clipboard-8e42faa0.svg';
@@ -16,6 +15,8 @@ import { useSessionApp } from '../../app/sessionContext';
 import { useActions } from '../../app/actions';
 import { useNavigate } from 'react-router-dom';
 import { PhotoProfil } from '../../components/ui/PhotoProfil';
+import { LogoMarque } from '../../components/ui/LogoMarque';
+import { BadgeNotif, notifsNonLues } from '../../components/ui/BadgeNotif';
 import { initiales } from '../../services/format';
 import { boutiqueFournisseur, majuscules } from '../../services/vues';
 import { EtatVide } from '../../components/ui/EtatVide';
@@ -41,7 +42,11 @@ export default function F20AccueilIOs() {
   const { etat, compte } = useSessionApp();
   const ini = initiales(compte?.prenom ?? '', compte?.nom ?? '');
   const bout = compte ? boutiqueFournisseur(etat, compte) : { ventes: '0 FCFA', ligne: '', largeur: 0, commandes: [] };
-  useActions({ '143:922': () => navigate('/fournisseur/compte/informations') });
+  const nNonLues = notifsNonLues(etat.notifications, compte?.id);
+  useActions({
+    '143:922': () => navigate('/fournisseur/compte/informations'),
+    '143:913': () => navigate('/fournisseur/f-33'),
+  });
   return (
     <div className="bg-[var(--role\/page-bg,#f4f0fa)] content-stretch flex flex-col items-start relative size-full" data-node-id="143:899" data-name="F-20 · Accueil · iOS">
       <div className="tf-statusbar h-[62px] relative shrink-0 w-[393px]" data-node-id="143:900" data-name="Barre d’état iOS">
@@ -54,23 +59,15 @@ export default function F20AccueilIOs() {
       <div className="content-stretch flex flex-[1_0_0] flex-col gap-[8px] items-start min-h-px pb-[16px] pt-[8px] px-[20px] overflow-x-clip overflow-y-auto relative w-full" data-node-id="143:904" data-name="Contenu">
         <div className="content-stretch flex items-center justify-between overflow-clip relative shrink-0 w-full" data-node-id="143:905" data-name="En-tête">
           <div className="content-stretch flex gap-[8px] items-center overflow-clip relative shrink-0" data-node-id="143:906" data-name="Frame">
-            <div className="overflow-clip relative shrink-0 size-[28px]" data-node-id="164:3057" data-name="Logo">
-              <div className="absolute left-[-10.22px] size-[48.432px] top-[-10.22px]" data-node-id="I164:3057;164:9287" data-name="Logo / Icône">
-                <div className="absolute inset-[21%]" data-node-id="I164:3057;164:9287;46:130" data-name="Group">
-                  <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup} />
-                </div>
-              </div>
-            </div>
-            <p className="[word-break:break-word] font-sans font-semibold lh-auto not-italic relative shrink-0 text-[16px] text-[color:var(--color\/text,#111827)] whitespace-nowrap" data-node-id="143:912">
-              TrustFund
-            </p>
+            <LogoMarque size={28} />
           </div>
-          <div className="overflow-clip relative shrink-0 size-[36px]" data-node-id="143:913" data-name="Notif">
+          <div className="relative shrink-0 size-[36px]" data-node-id="143:913" data-name="Notif">
             <div className="absolute bg-[var(--color\/surface,white)] content-stretch flex items-center justify-center left-0 overflow-clip rounded-[18px] size-[36px] top-0" data-node-id="143:914" data-name="Frame">
               <div className="overflow-clip relative shrink-0 size-[18px]" data-node-id="143:915" data-name="PWA v2 / ic / bell">
                 <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgPwaV2IcBell} />
               </div>
             </div>
+            <BadgeNotif count={nNonLues} />
           </div>
         </div>
         <div className="content-stretch flex items-center justify-between overflow-clip relative shrink-0 w-full" data-node-id="143:918" data-name="Frame">
@@ -84,16 +81,18 @@ export default function F20AccueilIOs() {
           </div>
           <div className="bg-[var(--role\/soft,#ede7fb)] content-stretch flex items-center justify-center overflow-clip relative rounded-[24px] shrink-0 size-[48px]" data-node-id="143:922" data-name="Frame">
 <PhotoProfil photoId={compte?.photoProfilId} />
+            {!compte?.photoProfilId && (
             <div className="[word-break:break-word] flex flex-col font-sans font-semibold justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[color:var(--role\/primary,#6d28d9)] text-center whitespace-nowrap" data-node-id="143:923">
               <p className="lh-auto">{ini}</p>
             </div>
+            )}
           </div>
         </div>
         <div className="bg-[var(--role\/soft,#ede7fb)] content-stretch flex flex-col gap-[8px] items-start overflow-clip p-[20px] relative rounded-[28px] shrink-0 w-full" data-node-id="143:930" data-name="Carte ventes">
-          <div className="[word-break:break-word] flex flex-col font-sans font-semibold justify-center leading-[0] not-italic relative shrink-0 text-[11px] text-[color:var(--role\/primary-dark,#4c1d95)] tracking-[1px] uppercase w-[245px]" data-node-id="143:931">
+          <div className="[word-break:break-word] flex max-w-full flex-col font-sans font-semibold justify-center leading-[0] not-italic relative shrink-0 text-[11px] text-[color:var(--role\/primary-dark,#4c1d95)] tracking-[1px] uppercase pr-[48px]" data-node-id="143:931">
             <p className="lh-auto">Ventes du mois</p>
           </div>
-          <p className="[word-break:break-word] font-sans font-extrabold lh-auto not-italic relative shrink-0 text-[34px] text-[color:var(--role\/primary-dark,#4c1d95)] tracking-[-0.68px] whitespace-nowrap" data-node-id="143:932">
+          <p className="[word-break:break-word] font-sans font-extrabold lh-auto not-italic relative max-w-full shrink-0 pr-[48px] text-[clamp(26px,8vw,34px)] text-[color:var(--role\/primary-dark,#4c1d95)] tracking-[-0.68px]" data-node-id="143:932">
             {bout.ventes}
           </p>
           <p className="[word-break:break-word] font-sans font-normal lh-auto not-italic relative shrink-0 text-[#4b5563] text-[12px] whitespace-pre" data-node-id="143:933">{bout.ligne}</p>

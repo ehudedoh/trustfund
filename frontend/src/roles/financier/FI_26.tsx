@@ -11,6 +11,7 @@ import { courantService } from '../../services/courant';
 import { dossiersService } from '../../services/dossiers';
 import { useState } from 'react';
 import { trancheAVerser } from '../../services/vues';
+import { CarteScore } from '../../components/ui/CarteScore';
 
 function PwaV2IndicateurDaccueilIOs({ className }: { className?: string }) {
   return (
@@ -26,9 +27,10 @@ export default function Fi26ScoreInsuffisant72IOs() {
   const d = etat.dossiers.find((x) => x.id === courantService.dossier());
   const t = trancheAVerser(d);
   const [insiste, setInsiste] = useState(false);
+  const scoreOk = t?.score !== undefined && t.score >= 80;
   useActions({
     // sous 80 % le versement reste bloqué (cahier des charges)
-    '200:8782': () => (t?.score !== undefined && t.score >= 80 ? navigate('/financier/fi-24') : setInsiste(true)),
+    '200:8782': () => (scoreOk ? navigate('/financier/fi-24') : setInsiste(true)),
     '200:8784': () => {
       if (d) dossiersService.demanderComplement(d.id, `Preuves complémentaires demandées pour la tranche ${t?.index ?? ''} (score ${t?.score ?? '—'} %).`, compte?.id);
       navigate('/financier/fi-18');
@@ -58,23 +60,30 @@ export default function Fi26ScoreInsuffisant72IOs() {
             </p>
           </div>
           <p className="[word-break:break-word] font-logo font-bold leading-[36px] relative shrink-0 text-[26px] text-[color:var(--color\/text,#111827)] w-full" data-node-id="200:8762">
-            {`Score insuffisant · ${t?.score ?? '—'} %`}
-          </p>
-          <p className="[word-break:break-word] font-sans font-normal leading-[18px] not-italic relative shrink-0 text-[13px] text-[color:var(--color\/text-muted,#4b5563)] w-full" data-node-id="200:8763">
-            Seuil minimum requis : 80 %.
+            {scoreOk ? 'Score suffisant' : 'Score insuffisant'}
           </p>
         </div>
         <div className="content-stretch flex flex-[1_0_0] flex-col gap-[8px] items-start justify-center min-h-px relative w-full" data-node-id="216:10420" data-name="Zone centrale · Contenu">
+          <CarteScore
+            score={t?.score}
+            legende={scoreOk ? 'Seuil atteint · versement possible.' : 'Versement bloqué sous 80 %.'}
+          />
           <div className="bg-[var(--role\/soft,#ede7fb)] content-stretch flex gap-[12px] h-[100px] items-start overflow-clip p-[20px] relative rounded-[var(--radius\/16,16px)] shrink-0 w-full" data-node-id="200:8764" data-name="Versement bloqué">
             <div className="overflow-clip relative shrink-0 size-[22px]" data-node-id="200:8765" data-name="V2 / icon/shield-check">
               <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgV2IconShieldCheck} />
             </div>
             <div className="[word-break:break-word] content-stretch flex flex-[1_0_0] flex-col gap-[4px] items-start min-w-px overflow-clip relative" data-node-id="200:8767" data-name="Détail">
-              <p className="font-logo font-bold leading-[21px] relative shrink-0 text-[15px] text-[color:var(--color\/danger,#b91c1c)] w-full" data-node-id="200:8768" data-erreur={insiste ? "1" : undefined}>
-                Versement bloqué
+              <p
+                className={`font-logo font-bold leading-[21px] relative shrink-0 text-[15px] w-full ${scoreOk ? 'text-[#15803d]' : 'text-[color:var(--color\/danger,#b91c1c)]'}`}
+                data-node-id="200:8768"
+                data-erreur={!scoreOk && insiste ? '1' : undefined}
+              >
+                {scoreOk ? 'Versement possible' : 'Versement bloqué'}
               </p>
               <p className="font-sans font-normal leading-[18px] not-italic relative shrink-0 text-[13px] text-[color:var(--color\/text-muted,#4b5563)] w-full" data-node-id="200:8769">
-                Aucune tranche ne peut être versée sous le seuil de confiance.
+                {scoreOk
+                  ? 'Le seuil de confiance est atteint pour cette tranche.'
+                  : 'Aucune tranche ne peut être versée sous le seuil de confiance.'}
               </p>
             </div>
           </div>
@@ -106,11 +115,19 @@ export default function Fi26ScoreInsuffisant72IOs() {
           </div>
         </div>
         <div className="content-stretch flex flex-col gap-[8px] items-start overflow-clip relative shrink-0 w-full" data-node-id="216:10421" data-name="Zone basse · Actions">
-          <div className="bg-[var(--role\/soft,#ede7fb)] content-stretch flex h-[52px] items-center justify-center px-[24px] relative rounded-[50px] shrink-0 w-full" data-node-id="200:8782" data-name="PWA v2 / Bouton pill">
-            <div className="[word-break:break-word] flex flex-col font-sans font-medium justify-center leading-[0] not-italic relative shrink-0 text-[16px] text-[color:var(--color\/text-muted,#4b5563)] text-center whitespace-nowrap" data-node-id="I200:8782;86:123">
-              <p className="lh-auto">Autoriser le versement</p>
+          {scoreOk ? (
+            <div className="bg-[var(--role\/primary,#6d28d9)] content-stretch drop-shadow-[0px_4px_5px_var(--role\/shadow-20,rgba(109,40,217,0.2))] flex h-[52px] items-center justify-center px-[24px] relative rounded-[50px] shrink-0 w-full" data-node-id="200:8782" data-name="PWA v2 / Bouton pill">
+              <div className="[word-break:break-word] flex flex-col font-sans font-medium justify-center leading-[0] not-italic relative shrink-0 text-[16px] text-[color:var(--role\/on-primary,white)] text-center whitespace-nowrap" data-node-id="I200:8782;86:117">
+                <p className="lh-auto">Autoriser le versement</p>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="bg-[var(--role\/soft,#ede7fb)] content-stretch flex h-[52px] items-center justify-center px-[24px] relative rounded-[50px] shrink-0 w-full" data-node-id="200:8782" data-name="PWA v2 / Bouton pill">
+              <div className="[word-break:break-word] flex flex-col font-sans font-medium justify-center leading-[0] not-italic relative shrink-0 text-[16px] text-[color:var(--color\/text-muted,#4b5563)] text-center whitespace-nowrap" data-node-id="I200:8782;86:123">
+                <p className="lh-auto">Autoriser le versement</p>
+              </div>
+            </div>
+          )}
           <div className="bg-[var(--color\/surface,white)] border-[1.5px] border-[var(--color\/border,#e5e7eb)] border-solid content-stretch flex h-[52px] items-center justify-center px-[24px] relative rounded-[50px] shrink-0 w-full" data-node-id="200:8784" data-name="PWA v2 / Bouton pill">
             <div className="[word-break:break-word] flex flex-col font-sans font-medium justify-center leading-[0] not-italic relative shrink-0 text-[16px] text-[color:var(--color\/brand,#6d28d9)] text-center whitespace-nowrap" data-node-id="I200:8784;86:119">
               <p className="lh-auto">Demander un complément</p>

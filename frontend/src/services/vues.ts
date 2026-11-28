@@ -53,6 +53,344 @@ export function coffreBeneficiaire(etat: EtatLocal, compte: Compte) {
   return { montant: formatFcfa(total), ligne: `${d.id}  ·  ${pct} % débloqués`, largeur: pct, info };
 }
 
+export interface CarteDossierAccueil {
+  id: string;
+  titre: string;
+  sousTitre: string;
+  montant: string;
+  roleLabel: string;
+  actif: boolean;
+  participants: { ini: string; photoId?: string }[];
+  extras: number;
+}
+
+/** Accueil inspiré : dossiers du bénéficiaire (actifs en cartes, autres en liste). */
+export function dossiersAccueilBeneficiaire(etat: EtatLocal, compte: Compte): {
+  actifs: CarteDossierAccueil[];
+  autres: CarteDossierAccueil[];
+} {
+  const mes = etat.dossiers
+    .filter((d) => d.beneficiaireId === compte.id)
+    .sort((a, b) => b.creeLe.localeCompare(a.creeLe));
+
+  const carte = (d: Dossier, actif: boolean): CarteDossierAccueil => {
+    const total = d.montantValide ?? d.montantDemande;
+    const four = etat.comptes.find((c) => c.id === d.fournisseurId);
+    const finId = etat.transactions.find((t) => t.dossierId === d.id)?.financierId
+      ?? etat.historique.find((h) => h.dossierId === d.id && h.role === 'financier')?.compteId;
+    const fin = etat.comptes.find((c) => c.id === finId);
+    const participants = [compte, four, fin]
+      .filter((c): c is Compte => !!c)
+      .map((c) => ({
+        ini: `${(c.prenom[0] ?? '').toUpperCase()}${(c.nom[0] ?? '').toUpperCase()}`,
+        photoId: c.photoProfilId,
+      }));
+    const tranche = d.tranches.find((t) => t.etape !== 'paye') ?? d.tranches[d.tranches.length - 1];
+    const sous = tranche ? `Tranche ${tranche.index}` : d.quartier || d.etape;
+    return {
+      id: d.id,
+      titre: d.objet || d.id,
+      sousTitre: `${d.id}  ·  ${sous}`,
+      montant: formatFcfa(total),
+      roleLabel: 'Bénéficiaire',
+      actif,
+      participants: participants.slice(0, 3),
+      extras: Math.max(0, participants.length - 3),
+    };
+  };
+
+  const actifsSrc = mes.filter((d) => !d.refus && d.etape !== 'cloture');
+  const autresSrc = mes.filter((d) => d.refus || d.etape === 'cloture');
+  // Si un seul actif : il reste en carte ; les suivants actifs débordent en « autres » après 2.
+  const actifs = actifsSrc.slice(0, 2).map((d, i) => carte(d, i === 0));
+  const autres = [
+    ...actifsSrc.slice(2).map((d) => carte(d, false)),
+    ...autresSrc.map((d) => carte(d, false)),
+  ];
+  return { actifs, autres };
+}
+
+export type PhaseLivraison = 'preparation' | 'en_route' | 'a_constater' | 'livree';
+export type PreuveLivraison = 'photo' | 'position' | 'heure' | 'recu';
+
+/** Quartiers / zones de référence à Lomé (TG). */
+export const QUARTIERS_LOME = [
+  'Agoè-Nyivé',
+  'Adidogomé',
+  'Tokoin',
+  'Bè',
+  'Nyékonakpoè',
+  'Kégué',
+  'Hédzranawoé',
+  'Amoutivé',
+  'Kodjoviakopé',
+  'Grand Marché',
+] as const;
+
+export interface SuiviLivraison {
+  dossierId: string;
+  objet: string;
+  quartier: string;
+  /** Point de départ (zone fournisseur / dépôt Lomé). */
+  depart: string;
+  /** Destination (quartier de livraison). */
+  arrivee: string;
+  montant: string;
+  phase: PhaseLivraison;
+  /** Suivi carte actif (conducteur en mouvement). */
+  enDirect: boolean;
+  /** Aperçu démo Lomé (pas un vrai dossier). */
+  apercu?: boolean;
+  /** Minutes de base pour l’ETA live (Africa/Lome). */
+  minutesBase: number;
+  /** Ancre ISO pour décrémenter l’ETA. */
+  ancreEta: string;
+  /** Libellé principal : « Arrivée prévue · 25 min » */
+  eta: string;
+  /** Précision sous l’heure d’arrivée. */
+  etaDetail: string;
+  /** Heure d’arrivée prévue à Lomé, ex. « 16:42 ». */
+  heureArrivee: string;
+  etapeCourante: string;
+  partenaire: { nom: string; telephone?: string; photoId?: string; ini: string };
+  etapes: { cle: PhaseLivraison; label: string; fait: boolean; courant: boolean }[];
+  /** Preuve de livraison : photo, position, horodatage, reçu. */
+  preuves: { cle: PreuveLivraison; label: string; fait: boolean; courant: boolean }[];
+}
+
+/** Raccourcit un libellé de lieu togolais pour l’UI. */
+export function lieuCourtLome(brut: string | undefined, repli: string): string {
+  const t = (brut ?? '').trim();
+  if (!t) return repli;
+  const premier = t.split(/[·,|/]/)[0]?.trim() ?? t;
+  return premier || repli;
+}
+
+/** ETA live fuseau Africa/Lome — minutes restantes + heure d’arrivée. */
+export function etaLiveLome(minutesBase: number, ancreIso: string, phase: PhaseLivraison): {
+  minutes: number;
+  heure: string;
+  eta: string;
+  etaDetail: string;
+} {
+  if (phase === 'preparation') {
+    return {
+      minutes: minutesBase,
+      heure: '—',
+      eta: 'Départ à planifier',
+      etaDetail: 'La commande est encore chez le fournisseur (Lomé)',
+    };
+  }
+  if (phase === 'a_constater') {
+    const maintenant = new Date().toLocaleTimeString('fr-FR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Africa/Lome',
+    });
+    return {
+      minutes: 0,
+      heure: maintenant,
+      eta: 'Arrivé — confirmez',
+      etaDetail: 'Livreur sur place · constatez la réception',
+    };
+  }
+  if (phase === 'livree') {
+    return {
+      minutes: 0,
+      heure: heureLome(ancreIso),
+      eta: 'Livraison confirmée',
+      etaDetail: 'Preuve enregistrée · heure de Lomé',
+    };
+  }
+
+  const ancre = Number.isFinite(Date.parse(ancreIso)) ? Date.parse(ancreIso) : Date.now();
+  const ecoule = Math.max(0, Math.floor((Date.now() - ancre) / 60_000));
+  const minutes = Math.max(1, minutesBase - ecoule);
+  const arrivee = new Date(Date.now() + minutes * 60_000);
+  const heure = arrivee.toLocaleTimeString('fr-FR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Africa/Lome',
+  });
+  return {
+    minutes,
+    heure,
+    eta: `Arrivée prévue · ${minutes} min`,
+    etaDetail: `En direct · Lomé (GMT) · vers ${heure}`,
+  };
+}
+
+const LABELS_PHASE: Record<PhaseLivraison, string> = {
+  preparation: 'Préparé',
+  en_route: 'En route',
+  a_constater: 'À constater',
+  livree: 'Livré',
+};
+
+const PREUVE_LABELS: Record<PreuveLivraison, string> = {
+  photo: 'Photo',
+  position: 'Position',
+  heure: 'Heure',
+  recu: 'Reçu',
+};
+
+function construireSuivi(opts: {
+  dossierId: string;
+  objet: string;
+  quartier: string;
+  depart: string;
+  arrivee: string;
+  montant: string;
+  phase: PhaseLivraison;
+  ancreEta: string;
+  minutesBase: number;
+  partenaire: SuiviLivraison['partenaire'];
+  apercu?: boolean;
+}): SuiviLivraison {
+  const { phase } = opts;
+  const ordre: PhaseLivraison[] = ['preparation', 'en_route', 'a_constater', 'livree'];
+  const idx = ordre.indexOf(phase);
+  const live = etaLiveLome(opts.minutesBase, opts.ancreEta, phase);
+  const preuvesFaites: Record<PreuveLivraison, boolean> = {
+    photo: phase === 'livree',
+    position: phase === 'a_constater' || phase === 'livree',
+    heure: phase === 'livree',
+    recu: phase === 'livree',
+  };
+  return {
+    dossierId: opts.dossierId,
+    objet: opts.objet,
+    quartier: opts.quartier,
+    depart: opts.depart,
+    arrivee: opts.arrivee,
+    montant: opts.montant,
+    phase,
+    enDirect: phase === 'en_route',
+    apercu: opts.apercu,
+    minutesBase: opts.minutesBase,
+    ancreEta: opts.ancreEta,
+    eta: live.eta,
+    etaDetail: live.etaDetail,
+    heureArrivee: live.heure,
+    etapeCourante: LABELS_PHASE[phase],
+    partenaire: opts.partenaire,
+    etapes: ordre.map((cle, i) => ({
+      cle,
+      label: LABELS_PHASE[cle],
+      fait: i < idx || (phase === 'livree' && i <= idx),
+      courant: i === idx,
+    })),
+    preuves: (['photo', 'position', 'heure', 'recu'] as PreuveLivraison[]).map((cle) => ({
+      cle,
+      label: PREUVE_LABELS[cle],
+      fait: preuvesFaites[cle],
+      courant: false,
+    })),
+  };
+}
+
+/** Aperçu live Lomé — Tokoin → quartier du bénéficiaire (ou Agoè-Nyivé). */
+export function apercuLivraisonLome(compte?: Compte | null): SuiviLivraison {
+  const cleAncre = 'tf.livraison.apercu.ancre';
+  let ancre = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(cleAncre) : null;
+  if (!ancre) {
+    ancre = new Date().toISOString();
+    try {
+      sessionStorage.setItem(cleAncre, ancre);
+    } catch {
+      /* ignore */
+    }
+  }
+  const arrivee = lieuCourtLome(compte?.ville ? `${compte.ville}` : undefined, 'Agoè-Nyivé');
+  const quartier = arrivee === 'Lomé' ? 'Agoè-Nyivé' : arrivee;
+  return construireSuivi({
+    dossierId: 'TF-LOME-LIVE',
+    objet: 'Matériel scolaire',
+    quartier,
+    depart: 'Tokoin, Lomé',
+    arrivee: `${quartier}, Lomé`,
+    montant: formatFcfa(185_000),
+    phase: 'en_route',
+    ancreEta: ancre,
+    minutesBase: 22,
+    apercu: true,
+    partenaire: {
+      nom: 'Koffi Mensah',
+      telephone: '+22890123456',
+      ini: 'KM',
+    },
+  });
+}
+
+/** Livraison en cours : dossier payé ou en route, prioritaire pour l’accueil. */
+export function suiviLivraisonBeneficiaire(etat: EtatLocal, compte: Compte): SuiviLivraison | undefined {
+  const mes = etat.dossiers
+    .filter((d) => d.beneficiaireId === compte.id && !d.refus)
+    .sort((a, b) => b.creeLe.localeCompare(a.creeLe));
+  const d =
+    mes.find((x) => x.etape === 'paye')
+    ?? mes.find((x) => x.etape === 'livre')
+    ?? mes.find((x) => x.etape === 'valide' && !!x.fournisseurId)
+    ?? undefined;
+  if (!d) return undefined;
+
+  const phase: PhaseLivraison =
+    d.etape === 'livre' || d.etape === 'cloture' ? 'livree'
+    : d.etape === 'paye' ? 'a_constater'
+    : d.etape === 'valide' ? 'en_route'
+    : 'preparation';
+
+  const four = etat.comptes.find((c) => c.id === d.fournisseurId);
+  const nom = four
+    ? (four.nomFournisseur || `${four.prenom} ${four.nom}`.trim())
+    : d.fournisseurExterneTel || 'Fournisseur';
+  const ini = four
+    ? `${(four.prenom[0] ?? 'F').toUpperCase()}${(four.nom[0] ?? '').toUpperCase()}`
+    : 'F';
+  const depart = lieuCourtLome(four?.zoneIntervention || four?.ville, 'Tokoin');
+  const arrivee = lieuCourtLome(d.quartier || compte.ville, 'Agoè-Nyivé');
+  const ancreEta = d.payeLe ?? d.creeLe;
+  const minutesBase = phase === 'en_route' ? 25 : phase === 'preparation' ? 40 : 5;
+
+  return construireSuivi({
+    dossierId: d.id,
+    objet: d.objet,
+    quartier: d.quartier || compte.ville || 'Lomé',
+    depart: depart.includes('Lomé') ? depart : `${depart}, Lomé`,
+    arrivee: arrivee.includes('Lomé') ? arrivee : `${arrivee}, Lomé`,
+    montant: formatFcfa(d.montantValide ?? d.montantDemande),
+    phase,
+    ancreEta,
+    minutesBase,
+    partenaire: {
+      nom,
+      telephone: four?.telephone ?? d.fournisseurExterneTel,
+      photoId: four?.photoProfilId,
+      ini,
+    },
+  });
+}
+
+/** Recherche dossier / fournisseur depuis le champ code de l’accueil. */
+export function chercherCodeAccueil(etat: EtatLocal, compte: Compte, brut: string): Dossier | undefined {
+  const q = brut.trim().toLowerCase();
+  if (!q) return undefined;
+  const mes = etat.dossiers.filter((d) => d.beneficiaireId === compte.id);
+  return (
+    mes.find((d) => d.id.toLowerCase() === q)
+    ?? mes.find((d) => d.id.toLowerCase().includes(q))
+    ?? mes.find((d) => d.objet.toLowerCase().includes(q))
+    ?? mes.find((d) => {
+      const f = etat.comptes.find((c) => c.id === d.fournisseurId);
+      return !!f && (
+        f.telephone.includes(q.replace(/\s/g, ''))
+        || `${f.prenom} ${f.nom}`.toLowerCase().includes(q)
+        || (f.nomFournisseur ?? '').toLowerCase().includes(q)
+      );
+    })
+  );
+}
+
 export type StatutCommandeAff = 'À préparer' | 'En route' | 'Livrée' | 'Payée';
 
 export function statutCommande(d: Dossier): StatutCommandeAff {
@@ -204,6 +542,20 @@ export function millionsFcfa(n: number): string {
   return `${(n / 1_000_000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} M FCFA`;
 }
 
+/** Pastille de graphique : « 1,85 M », « 420 k », « 800 ». */
+export function montantCourt(n: number): string {
+  const abs = Math.abs(n);
+  const signe = n < 0 ? '-' : '';
+  if (abs >= 1_000_000) {
+    const v = abs / 1_000_000;
+    return `${signe}${v.toLocaleString('fr-FR', { maximumFractionDigits: v >= 10 ? 1 : 2 })} M`;
+  }
+  if (abs >= 10_000) {
+    return `${signe}${Math.round(abs / 1_000).toLocaleString('fr-FR')} k`;
+  }
+  return `${signe}${Math.round(abs).toLocaleString('fr-FR')}`;
+}
+
 export type Periode = 'mois' | 'trimestre' | 'annee';
 
 /** Analytique financier (FI-31) : décaissements de la période, évolution cumulée et barres sur 6 mois. */
@@ -229,9 +581,13 @@ export function analytiqueFinancier(etat: EtatLocal, compteId: string, periode: 
     return { libelle: MOIS[a.getMonth()], valeur: somme(a, b) };
   });
   const max = Math.max(0, ...mois.map((m) => m.valeur));
+  const avant = somme(new Date(maintenant.getFullYear(), maintenant.getMonth() - 6, 1), new Date(maintenant.getFullYear(), maintenant.getMonth() - 5, 1));
   let cumul = txs.filter((t) => new Date(t.date) < new Date(maintenant.getFullYear(), maintenant.getMonth() - 5, 1)).reduce((s, t) => s + t.montant, 0);
   const points = mois.map((m) => (cumul += m.valeur));
-  const pmax = Math.max(1, ...points);
+  const pmax = Math.max(...points);
+  const pmin = Math.min(...points);
+  const plat = pmax === pmin;
+  const span = Math.max(1, pmax - pmin);
   const engage = etat.dossiers.filter((d) => d.montantValide).reduce((s, d) => s + (d.montantValide ?? 0), 0);
   return {
     titre: periode === 'mois' ? 'DÉCAISSÉ CE MOIS-CI' : periode === 'trimestre' ? 'DÉCAISSÉ CE TRIMESTRE' : 'DÉCAISSÉ CETTE ANNÉE',
@@ -239,8 +595,19 @@ export function analytiqueFinancier(etat: EtatLocal, compteId: string, periode: 
     variation: variation === undefined ? '' : `${variation > 0 ? '+' : ''}${variation} %`,
     detail: `Décaissements · ${libelle}`,
     portefeuille: millionsFcfa(engage),
-    barres: mois.map((m) => ({ libelle: m.libelle, hauteur: max ? Math.max(6, Math.round((105 * m.valeur) / max)) : 6 })),
+    barres: mois.map((m) => ({
+      libelle: m.libelle,
+      valeur: m.valeur,
+      court: montantCourt(m.valeur),
+      hauteur: max ? Math.max(6, Math.round((105 * m.valeur) / max)) : 6,
+    })),
+    /** Écart avec le mois précédent : barres au-dessus ou en dessous de zéro. */
+    variations: mois.map((m, i) => {
+      const ecart = m.valeur - (i === 0 ? avant : mois[i - 1].valeur);
+      const corps = montantCourt(Math.abs(ecart));
+      return { libelle: m.libelle, ecart, court: ecart > 0 ? `+${corps}` : ecart < 0 ? `-${corps}` : corps };
+    }),
     /** points de la courbe dans un cadre 300 × 110 */
-    courbe: points.map((v, i) => [Math.round(4 + i * 58.4), Math.round(92 - (v / pmax) * 74)] as [number, number]),
+    courbe: points.map((v, i) => [Math.round(8 + i * 56.4), plat ? 55 : Math.round(90 - ((v - pmin) / span) * 68)] as [number, number]),
   };
 }

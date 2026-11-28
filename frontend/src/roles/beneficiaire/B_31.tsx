@@ -14,7 +14,9 @@ import { useActions } from '../../app/actions';
 import { useSessionApp } from '../../app/sessionContext';
 import { courantService } from '../../services/courant';
 import { useState } from 'react';
-import { dossierBeneficiaire } from '../../services/vues';
+import { dossierBeneficiaire, suiviLivraisonBeneficiaire } from '../../services/vues';
+import { StepperLivraison } from '../../components/ui/StepperLivraison';
+import { FeuilleStatut } from '../../components/ui/FeuilleStatut';
 
 function PwaV2IndicateurDaccueilIOs({ className }: { className?: string }) {
   return (
@@ -28,6 +30,7 @@ export default function B31ConstaterLaLivraisonIOs() {
   const navigate = useNavigate();
   const { etat, compte } = useSessionApp();
   const d = compte ? dossierBeneficiaire(etat, compte.id, courantService.dossier()) : undefined;
+  const livraison = compte ? suiviLivraisonBeneficiaire(etat, compte) : undefined;
   const [erreur, setErreur] = useState('');
   const verifier = () => {
     if (!d) return 'Aucun dossier en cours : faites d’abord une demande.';
@@ -78,24 +81,53 @@ export default function B31ConstaterLaLivraisonIOs() {
             Constater la livraison
           </p>
           <p className="[word-break:break-word] font-sans font-normal leading-[18px] not-italic relative shrink-0 text-[13px] text-[color:var(--color\/text-muted,#4b5563)] w-full" data-node-id="200:4769" data-erreur={(erreur) ? "1" : undefined}>
-            {erreur || 'Dernière étape du parcours du dossier.'}
+            {erreur || 'Confirmez la réception : photo, position et heure.'}
           </p>
         </div>
         <div className="content-stretch flex flex-[1_0_0] flex-col gap-[8px] items-start justify-center min-h-px relative w-full" data-node-id="216:9684" data-name="Zone centrale · Contenu">
-          <div className="bg-[var(--color\/surface,white)] content-stretch flex gap-[12px] h-[100px] items-start overflow-clip p-[20px] relative rounded-[var(--radius\/16,16px)] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.05)] shrink-0 w-full" data-node-id="200:4770" data-name="Demandé → Validé → Payé → Livré">
+          {livraison?.phase === 'a_constater' && (
+            <FeuilleStatut
+              variant="succes"
+              titre="Colis arrivé"
+              texte="Photographiez la réception pour confirmer la livraison et débloquer la suite."
+              action="Prendre une photo"
+              onAction={() => {
+                const e = verifier();
+                if (e) return setErreur(e);
+                if (!d) return;
+                courantService.ouvrirDossier(d.id);
+                courantService.maj({ preuve: 'livraison' });
+                navigate('/beneficiaire/b-36');
+              }}
+            />
+          )}
+          {livraison?.phase === 'livree' && (
+            <FeuilleStatut
+              variant="succes"
+              titre="Livraison confirmée"
+              texte="La preuve est enregistrée. Vous pouvez consulter le reçu."
+              action="Voir le reçu"
+              onAction={() => navigate('/beneficiaire/b-42')}
+            />
+          )}
+          {erreur && (
+            <FeuilleStatut variant="alerte" titre="Action impossible" texte={erreur} />
+          )}
+          {livraison && <StepperLivraison suivi={livraison} />}
+          <div className="bg-[var(--color\/surface,white)] content-stretch flex gap-[12px] min-h-[88px] items-start overflow-clip p-[20px] relative rounded-[var(--radius\/16,16px)] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.05)] shrink-0 w-full" data-node-id="200:4770" data-name="Demandé → Validé → Payé → Livré">
             <div className="overflow-clip relative shrink-0 size-[22px]" data-node-id="200:4771" data-name="PWA v2 / ic / check">
               <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgPwaV2IcCheck} />
             </div>
             <div className="[word-break:break-word] content-stretch flex flex-[1_0_0] flex-col gap-[4px] items-start min-w-px overflow-clip relative" data-node-id="200:4773" data-name="Détail">
               <p className="font-logo font-bold leading-[21px] relative shrink-0 text-[15px] text-[color:var(--color\/text,#111827)] w-full" data-node-id="200:4774">
-                Demandé → Validé → Payé → Livré
+                Preuve de livraison
               </p>
               <p className="font-sans font-normal leading-[18px] not-italic relative shrink-0 text-[13px] text-[color:var(--color\/text-muted,#4b5563)] w-full" data-node-id="200:4775">
-                Le bénéficiaire constate la réception à partir des preuves.
+                La photo prise ici est horodatée et rattachée à la position du dossier.
               </p>
             </div>
           </div>
-          <div className="bg-[var(--color\/surface,white)] content-stretch flex gap-[12px] h-[100px] items-start overflow-clip p-[20px] relative rounded-[var(--radius\/16,16px)] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.05)] shrink-0 w-full" data-node-id="200:4776" data-name="Photographier la réception">
+          <div className="bg-[var(--color\/surface,white)] content-stretch flex gap-[12px] min-h-[88px] items-start overflow-clip p-[20px] relative rounded-[var(--radius\/16,16px)] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.05)] shrink-0 w-full" data-node-id="200:4776" data-name="Photographier la réception">
             <div className="overflow-clip relative shrink-0 size-[22px]" data-node-id="200:4777" data-name="PWA v2 / ic / camera">
               <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgPwaV2IcCamera} />
             </div>
@@ -108,7 +140,7 @@ export default function B31ConstaterLaLivraisonIOs() {
               </p>
             </div>
           </div>
-          <div className="bg-[var(--color\/surface,white)] content-stretch flex gap-[12px] h-[100px] items-start overflow-clip p-[20px] relative rounded-[var(--radius\/16,16px)] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.05)] shrink-0 w-full" data-node-id="200:4782" data-name="Un désaccord ?">
+          <div className="bg-[var(--color\/surface,white)] content-stretch flex gap-[12px] min-h-[88px] items-start overflow-clip p-[20px] relative rounded-[var(--radius\/16,16px)] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.05)] shrink-0 w-full" data-node-id="200:4782" data-name="Un désaccord ?">
             <div className="overflow-clip relative shrink-0 size-[22px]" data-node-id="200:4783" data-name="V2 / icon/shield-check">
               <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgV2IconShieldCheck} />
             </div>
@@ -135,8 +167,8 @@ export default function B31ConstaterLaLivraisonIOs() {
           </div>
         </div>
       </div>
-      <div className="content-stretch flex h-[68px] items-end justify-center pb-[4px] px-[20px] relative shrink-0 w-[393px]" data-node-id="95:1157" data-name="PWA v2 / Tab bar iOS">
-        <div className="bg-[var(--color\/surface,white)] content-stretch flex h-[64px] items-center justify-between overflow-clip px-[10px] relative rounded-[24px] shadow-[0px_8px_24px_0px_rgba(15,10,26,0.08)] shrink-0 w-[361px]" data-node-id="I95:1157;239:11389" data-name="Pilule nav">
+      <div className="content-stretch flex h-[68px] w-full max-w-full items-end justify-center pb-[4px] px-[20px] relative shrink-0" data-node-id="95:1157" data-name="PWA v2 / Tab bar iOS">
+        <div className="bg-[var(--color\/surface,white)] content-stretch flex h-[64px] w-full max-w-full items-center justify-between overflow-clip px-[10px] relative rounded-[24px] shadow-[0px_8px_24px_0px_rgba(15,10,26,0.08)] shrink-0" data-node-id="I95:1157;239:11389" data-name="Pilule nav">
           <div className="content-stretch flex h-[40px] items-center justify-center overflow-clip relative shrink-0 w-[48px]" data-node-id="I95:1157;86:74" data-name="Tab · Accueil">
             <div className="relative shrink-0 size-[20px]" data-node-id="I95:1157;210:8783" data-name="ic/house">
               <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgIcHouse} />
@@ -169,7 +201,7 @@ export default function B31ConstaterLaLivraisonIOs() {
           </div>
         </div>
       </div>
-      <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] items-center justify-center relative shrink-0 w-[393px]" />
+      <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] w-full items-center justify-center relative shrink-0" />
     </div>
   );
 }

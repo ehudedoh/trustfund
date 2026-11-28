@@ -9,9 +9,17 @@
   body,
   #root {
     margin: 0;
-    min-height: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
   body {
+    position: fixed;
+    inset: 0;
+    width: 100%;
     font-family: 'Inter', system-ui, sans-serif;
     background: #f4f0fa;
     color: #111827;
@@ -28,29 +36,313 @@
   }
 }
 
-/* Page et cadre d'un écran (393 px de large comme dans Figma) */
+/* Page et cadre : la maquette Figma fait 393 px, l'app occupe l'écran. */
+:root {
+  --tf-pad: 16px;
+  --tf-cadre-max: 480px;
+}
+@media (min-width: 390px) {
+  :root {
+    --tf-pad: 20px;
+  }
+}
+@media (min-width: 480px) {
+  :root {
+    --tf-pad: 24px;
+    --tf-cadre-max: 520px;
+  }
+}
+@media (min-width: 768px) {
+  :root {
+    --tf-pad: 28px;
+    --tf-cadre-max: 560px;
+  }
+}
+@media (min-width: 1100px) {
+  :root {
+    --tf-pad: 32px;
+    --tf-cadre-max: 600px;
+  }
+}
 .tf-page {
-  min-height: 100dvh;
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
   display: flex;
+  height: 100%;
+  height: 100svh;
   justify-content: center;
   background: #f4f0fa;
+  overflow: hidden;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 .tf-cadre {
   position: relative;
-  width: 393px;
+  width: 100%;
+  max-width: var(--tf-cadre-max);
+  height: 100%;
+  max-height: 100%;
   overflow: hidden;
+  min-width: 0;
+  overscroll-behavior: none;
 }
 .tf-cadre > * {
   height: 100%;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+.tf-cadre > * > .flex-\[1_0_0\] {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.tf-cadre [data-name^='Zone centrale'] {
+  flex: 1 0 auto !important;
+  min-height: min-content;
+}
+@media (min-width: 900px) {
+  .tf-page {
+    background: #e7e0f4;
+    padding: 16px env(safe-area-inset-right, 0px) 16px env(safe-area-inset-left, 0px);
+  }
+  .tf-cadre {
+    height: min(100svh - 32px, 900px);
+    max-height: calc(100svh - 32px);
+    border-radius: 28px;
+    box-shadow: 0 12px 40px rgba(15, 10, 26, 0.12);
+    overflow: hidden;
+  }
 }
 
-/* Barre d'état iOS et indicateur d'accueil : dessinés dans Figma pour la maquette.
-   Dans l'application, le téléphone affiche les siens : on garde l'espace (zones sûres), sans les dessiner. */
-html:not(.tf-maquette) .tf-statusbar {
-  height: max(env(safe-area-inset-top, 0px), 20px) !important;
+/* Coques Figma : largeurs fixes → fluides (pas les cartes de scroll). */
+.tf-cadre .w-\[393px\],
+.tf-cadre .w-\[361px\],
+.tf-cadre .w-\[345px\],
+.tf-cadre .w-\[305px\] {
+  width: 100% !important;
+  max-width: 100%;
 }
-html:not(.tf-maquette) .tf-statusbar > * {
+.tf-cadre .w-\[245px\]:not(.tf-card-dossier) {
+  max-width: 100%;
+}
+.tf-cadre [data-name='Cartes'] {
+  container-type: inline-size;
+}
+.tf-cadre [data-name='Scène cartes 3D'] {
+  width: min(345px, 100%) !important;
+  left: 50% !important;
+  translate: -50% 0;
+  scale: min(1, calc(100cqi / 345px));
+}
+.tf-cadre [data-name^='Touche'],
+.tf-cadre [data-name='Espace'] {
+  width: auto !important;
+  flex: 1 1 0 !important;
+  max-width: 140px;
+  min-width: 0;
+}
+/* Cases du code SMS : 6 colonnes qui se partagent la largeur utile. */
+.tf-cadre [data-name='Cases code'] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.tf-cadre [data-name='Cases code'] > * {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  max-width: 52px;
+  min-width: 0;
+}
+
+/* Contenu scrollable : ne déborde jamais horizontalement. */
+.tf-cadre [data-name='Contenu'],
+.tf-cadre [data-name^='Parcours'],
+.tf-cadre [data-name^='Zone'] {
+  max-width: 100%;
+  min-width: 0;
+}
+.tf-cadre [data-name='Contenu'] {
+  overflow-x: clip;
+}
+/* En-tête : laisse dépasser le badge notif */
+.tf-cadre [data-name='En-tête'] {
+  overflow: visible !important;
+}
+
+/* Illustrations absolues (coffre à left 281 px) : collées à droite fluide. */
+.tf-cadre [data-name='Illustration coffre'],
+.tf-cadre [data-name='Illustration'] {
+  left: auto !important;
+  right: 16px !important;
+}
+
+/* Montants / titres longs : pas de débordement. */
+.tf-cadre .tf-amount,
+.tf-cadre [class*='font-extrabold'],
+.tf-cadre [class*='text-\[34px\]'],
+.tf-cadre [class*='text-\[32px\]'],
+.tf-cadre [class*='text-\[28px\]'] {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal !important;
+}
+
+/* Petits écrans : typo d’accroche un cran plus basse. */
+@media (max-width: 360px) {
+  .tf-cadre [class*='text-\[34px\]'] { font-size: 28px !important; }
+  .tf-cadre [class*='text-\[28px\]'] { font-size: 24px !important; }
+  .tf-cadre [class*='text-\[26px\]'] { font-size: 22px !important; }
+}
+
+/* iPhone SE / 8 (hauteur ≤ 700) : la scène et les titres rentrent sans cacher le bouton. */
+@media (max-height: 700px) {
+  .tf-cadre .px-\[20px\].pt-\[8px\] {
+    padding-top: 8px !important;
+  }
+  .tf-cadre [data-name='Cartes'] {
+    height: 210px !important;
+  }
+  .tf-cadre [data-name='Scène cartes 3D'] {
+    top: 0 !important;
+    scale: min(0.82, calc(100cqi / 345px));
+  }
+  .tf-cadre [class*='text-[40px]'] {
+    font-size: 32px !important;
+    line-height: 1.15 !important;
+  }
+  .tf-cadre [class*='leading-[46px]'] { line-height: 36px !important; }
+  .tf-cadre [class*='text-[32px]'] { font-size: 26px !important; }
+  .tf-cadre [class*='leading-[38px]'] { line-height: 32px !important; }
+}
+
+/* iOS zoome la page si un champ fait moins de 16 px. */
+.tf-cadre input,
+.tf-cadre textarea,
+.tf-cadre select {
+  font-size: 16px;
+}
+
+/* Tab bar : pleine largeur. L'indicateur d'accueil sous la pilule porte la safe-area,
+   pour ne pas écraser la pilule de 64 px sur un iPhone à encoche. */
+.tf-cadre [data-name^='PWA v2 / Tab bar'],
+.tf-cadre [data-name^='Tab bar'] {
+  width: 100% !important;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+.tf-cadre [data-name='Pilule nav'] {
+  width: 100% !important;
+  max-width: 100%;
+  min-width: 0;
+}
+/* Onglets : taille Figma au-dessus de 393 px, ils rétrécissent sur iPhone SE / mini. */
+.tf-cadre [data-name='Pilule nav'] > [class*='w-[48px]'] {
+  flex: 0 1 44px;
+  width: auto !important;
+  min-width: 36px;
+  max-width: 48px;
+}
+.tf-cadre [data-name='Pilule nav'] > [class*='w-[56px]'] {
+  flex: 0 0 56px;
+  width: 56px !important;
+  max-width: 56px;
+}
+.tf-cadre [data-name='Pilule nav'] > [class*='px-[16px]'] {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+.tf-cadre [data-name='Pilule nav'] > [class*='px-[16px]'] p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Plus d'air autour du contenu de chaque maquette. */
+.tf-cadre .px-\[20px\] {
+  padding-left: var(--tf-pad) !important;
+  padding-right: var(--tf-pad) !important;
+}
+.tf-cadre .px-\[20px\].pt-\[8px\] {
+  padding-top: 24px !important;
+}
+.tf-cadre .px-\[20px\].pb-\[24px\] {
+  padding-bottom: 24px !important;
+}
+
+/* Scroll horizontal de cartes : largeur relative au cadre, pas au viewport. */
+.tf-cadre .tf-hscroll {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-left: var(--tf-pad);
+  padding-right: var(--tf-pad);
+  scroll-snap-type: x mandatory;
+  max-width: 100%;
+  width: 100%;
+  container-type: inline-size;
+  container-name: hscroll;
+}
+.tf-cadre .tf-hscroll::-webkit-scrollbar {
   display: none;
+}
+.tf-cadre .tf-hscroll > * {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+}
+.tf-cadre .tf-card-dossier {
+  width: min(280px, calc(100cqi - 40px)) !important;
+  max-width: 320px;
+}
+.tf-cadre .tf-card-dossier[data-name='Carte dossier'] {
+  width: min(220px, calc(100cqi - 64px)) !important;
+  max-width: 260px;
+}
+
+/* Barres de progression Figma (souvent 305 px en dur) → fluides. */
+.tf-cadre [data-name='Carte solde'] > .h-\[8px\],
+.tf-cadre [data-name='Carte boutique'] > .h-\[8px\],
+.tf-cadre [data-name='Carte fonds'] > .h-\[8px\] {
+  width: 100% !important;
+  max-width: 100%;
+}
+.tf-cadre [data-name='Carte solde'] > .h-\[8px\] > [data-name='Rectangle'],
+.tf-cadre [data-name='Carte boutique'] > .h-\[8px\] > [data-name='Rectangle'],
+.tf-cadre [data-name='Carte fonds'] > .h-\[8px\] > [data-name='Rectangle'] {
+  max-width: 100%;
+}
+
+/* Lignes de liste : texte long ne pousse pas hors écran. */
+.tf-cadre [data-name^='Ligne'] {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Barre d'état iOS (heure, réseau, Dynamic Island) : dessin Figma, jamais affiché.
+   Sur un téléphone, seule la zone sûre réelle reste ; le dessin est masqué sur tous les écrans. */
+.tf-statusbar,
+[data-name='Barre d’état iOS'],
+[data-name='PWA v2 / Barre d’état iOS'] {
+  height: env(safe-area-inset-top, 0px) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+}
+.tf-statusbar > *,
+[data-name='Barre d’état iOS'] > *,
+[data-name='PWA v2 / Barre d’état iOS'] > * {
+  display: none !important;
 }
 html:not(.tf-maquette) .tf-homeind {
   height: max(env(safe-area-inset-bottom, 0px), 8px) !important;
@@ -176,4 +468,40 @@ p > .tf-input { border: 0; border-bottom: 1.5px solid #6d28d9; border-radius: 0;
 /* Retour visuel au toucher des onglets de la barre du bas */
 .tf-cadre [data-name^='Tab · ']:active {
   opacity: 0.75;
+}
+
+/* Segmenté Livraison / Dossiers : le segment pressé ou choisi passe au violet. */
+.tf-segmented {
+  display: flex;
+  height: 44px;
+  width: 100%;
+  align-items: center;
+  gap: 4px;
+  border-radius: 50px;
+  background: #f2f2f2;
+  padding: 4px;
+}
+.tf-segmented > button {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50px;
+  padding: 0 12px;
+  background: transparent;
+  color: #4b5563;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.tf-segmented > button[aria-selected='true'],
+.tf-segmented > button:active {
+  background: #6d28d9;
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(109, 40, 217, 0.2);
 }

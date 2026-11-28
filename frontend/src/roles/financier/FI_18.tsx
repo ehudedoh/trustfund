@@ -1,6 +1,5 @@
 // FI-18 · Accueil · iOS — généré depuis Figma (nœud 148:2701), fichier aknR4aqtzydmr2nDoQcutR.
 // Ne pas modifier à la main : la maquette Figma fait foi.
-import imgGroup from '../../assets/figma/group-cc049354.svg';
 import imgPwaV2IcBell from '../../assets/figma/pwa-v2-ic-bell-ff83d07f.svg';
 import imgIllustrationCoffre from '../../assets/figma/illustration-coffre-acd498e6.svg';
 import imgPwaV2IcHouse from '../../assets/figma/pwa-v2-ic-house-52b4e8cd.svg';
@@ -12,6 +11,8 @@ import { useSessionApp } from '../../app/sessionContext';
 import { useActions } from '../../app/actions';
 import { useNavigate } from 'react-router-dom';
 import { PhotoProfil } from '../../components/ui/PhotoProfil';
+import { LogoMarque } from '../../components/ui/LogoMarque';
+import { BadgeNotif, notifsNonLues } from '../../components/ui/BadgeNotif';
 import { initiales } from '../../services/format';
 import { aExaminer, aVerser, fondsFinancier, historiqueCompte, majuscules } from '../../services/vues';
 import { courantService } from '../../services/courant';
@@ -31,8 +32,10 @@ export default function Fi18AccueilIOs() {
   const ini = initiales(compte?.prenom ?? '', compte?.nom ?? '');
   const f = fondsFinancier(etat, compte ?? ({ id: '', ville: '' } as never));
   const histo = compte ? historiqueCompte(etat, compte.id, 4) : [];
+  const nNonLues = notifsNonLues(etat.notifications, compte?.id);
   useActions({
     '148:2724': () => navigate('/financier/compte/informations'),
+    '148:2715': () => navigate('/financier/fi-25'),
     // « Valider un décaissement » : la prochaine tranche à verser, sinon la prochaine demande à examiner
     '148:2730': () => {
       const v = aVerser(etat)[0];
@@ -57,23 +60,15 @@ export default function Fi18AccueilIOs() {
       <div className="content-stretch flex flex-[1_0_0] flex-col gap-[8px] items-start min-h-px pb-[8px] px-[20px] overflow-x-clip overflow-y-auto relative w-full" data-node-id="148:2706" data-name="Contenu">
         <div className="content-stretch flex items-center justify-between overflow-clip relative shrink-0 w-full" data-node-id="148:2707" data-name="En-tête">
           <div className="content-stretch flex gap-[8px] items-center overflow-clip relative shrink-0" data-node-id="148:2708" data-name="Frame">
-            <div className="overflow-clip relative shrink-0 size-[28px]" data-node-id="164:3147" data-name="Logo">
-              <div className="absolute left-[-10.22px] size-[48.432px] top-[-10.22px]" data-node-id="I164:3147;164:9287" data-name="Logo / Icône">
-                <div className="absolute inset-[21%]" data-node-id="I164:3147;164:9287;46:130" data-name="Group">
-                  <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgGroup} />
-                </div>
-              </div>
-            </div>
-            <p className="[word-break:break-word] font-sans font-semibold lh-auto not-italic relative shrink-0 text-[16px] text-[color:var(--color\/text,#111827)] whitespace-nowrap" data-node-id="148:2714">
-              TrustFund
-            </p>
+            <LogoMarque size={28} />
           </div>
-          <div className="overflow-clip relative shrink-0 size-[36px]" data-node-id="148:2715" data-name="Notif">
+          <div className="relative shrink-0 size-[36px]" data-node-id="148:2715" data-name="Notif">
             <div className="absolute bg-[var(--color\/surface,white)] content-stretch flex items-center justify-center left-0 overflow-clip rounded-[18px] size-[36px] top-0" data-node-id="148:2716" data-name="Frame">
               <div className="overflow-clip relative shrink-0 size-[18px]" data-node-id="148:2717" data-name="PWA v2 / ic / bell">
                 <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgPwaV2IcBell} />
               </div>
             </div>
+            <BadgeNotif count={nNonLues} />
           </div>
         </div>
         <div className="content-stretch flex items-center justify-between overflow-clip relative shrink-0 w-full" data-node-id="148:2720" data-name="Frame">
@@ -87,13 +82,15 @@ export default function Fi18AccueilIOs() {
           </div>
           <div className="bg-[var(--role\/soft,#ede7fb)] content-stretch flex items-center justify-center overflow-clip relative rounded-[24px] shrink-0 size-[48px]" data-node-id="148:2724" data-name="Frame">
 <PhotoProfil photoId={compte?.photoProfilId} />
+            {!compte?.photoProfilId && (
             <div className="[word-break:break-word] flex flex-col font-sans font-semibold justify-center leading-[0] not-italic relative shrink-0 text-[14px] text-[color:var(--role\/primary,#6d28d9)] text-center whitespace-nowrap" data-node-id="148:2725">
               <p className="lh-auto">{ini}</p>
             </div>
+            )}
           </div>
         </div>
         <div className="bg-[var(--role\/soft,#ede7fb)] content-stretch flex flex-col gap-[8px] items-start overflow-clip p-[20px] relative rounded-[28px] shrink-0 w-full" data-node-id="148:2726" data-name="Carte coffre">
-          <div className="[word-break:break-word] flex flex-col font-sans font-semibold justify-center leading-[0] not-italic relative shrink-0 text-[11px] text-[color:var(--role\/primary-dark,#4c1d95)] tracking-[1px] uppercase w-[245px]" data-node-id="148:2727">
+          <div className="[word-break:break-word] flex max-w-full flex-col font-sans font-semibold justify-center leading-[0] not-italic relative shrink-0 text-[11px] text-[color:var(--role\/primary-dark,#4c1d95)] tracking-[1px] uppercase pr-[48px]" data-node-id="148:2727">
             <p className="lh-auto">Fonds en séquestre</p>
           </div>
           <p className="[word-break:break-word] font-sans font-extrabold lh-auto not-italic relative shrink-0 text-[34px] text-[color:var(--role\/primary-dark,#4c1d95)] tracking-[-0.68px] whitespace-nowrap" data-node-id="148:2728">

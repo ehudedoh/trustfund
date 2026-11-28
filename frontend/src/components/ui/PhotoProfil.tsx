@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { idbLire } from '../../services/idb';
 
 /**
- * Photo de profil posée DANS le cercle d'avatar Figma existant (qui garde sa taille, sa forme et ses initiales
- * en dessous). Sans photo, rien n'est affiché : les initiales Figma restent visibles.
+ * Photo de profil posée dans le cercle d'avatar. Une fois la photo chargée, elle couvre le prénom et le nom.
  */
 export function PhotoProfil({ photoId }: { photoId?: string }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -23,5 +22,5 @@ export function PhotoProfil({ photoId }: { photoId?: string }) {
     };
   }, [photoId]);
   if (!url) return null;
-  return <img alt="" src={url} className="absolute inset-0 size-full object-cover" style={{ borderRadius: 'inherit' }} />;
+  return <img alt="" src={url} className="absolute inset-0 z-10 size-full object-cover" style={{ borderRadius: 'inherit' }} />;
 }

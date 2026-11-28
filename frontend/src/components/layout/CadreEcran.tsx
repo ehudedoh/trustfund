@@ -1,12 +1,9 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
-import type { ComponentType, KeyboardEvent, MouseEvent, RefObject } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
+import type { ComponentType, FocusEvent, KeyboardEvent, MouseEvent, RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
 import liens from '../../app/liens-prototype.json';
 import { ActionsCtx, trouverAction } from '../../app/actions';
 import type { Actions } from '../../app/actions';
-
-/** Largeur de référence des maquettes iOS dans Figma. */
-const LARGEUR_FIGMA = 393;
 
 const tousLesLiens = liens as Record<string, Record<string, string>>;
 
@@ -50,13 +47,6 @@ function chargement(b: HTMLElement, actif: boolean) {
   }
 }
 
-function calculerZoom(): number {
-  const l = window.innerWidth;
-  // Entre 320 et 430 px de large, l'écran Figma est mis à l'échelle pour remplir la largeur.
-  if (l <= 430) return l / LARGEUR_FIGMA;
-  return 1;
-}
-
 /** Active les zones cliquables du prototype Figma une fois l'écran affiché. */
 function ZonesCliquables({ cadre, liensEcran }: { cadre: RefObject<HTMLDivElement | null>; liensEcran: Record<string, string> }) {
   useEffect(() => {
@@ -76,21 +66,42 @@ function ZonesCliquables({ cadre, liensEcran }: { cadre: RefObject<HTMLDivElemen
 }
 
 export function CadreEcran({ chemin, Composant }: { chemin: string; Composant: ComponentType }) {
-  const [zoom, setZoom] = useState(calculerZoom);
+  const page = useRef<HTMLDivElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
   const actions = useRef<Actions>({});
   const navigate = useNavigate();
   const liensEcran = tousLesLiens[chemin] ?? {};
 
   useEffect(() => {
-    const surRedim = () => setZoom(calculerZoom());
-    window.addEventListener('resize', surRedim);
-    return () => window.removeEventListener('resize', surRedim);
-  }, []);
-
-  useEffect(() => {
     window.scrollTo(0, 0);
   }, [chemin]);
+
+  /* La hauteur visible d'iOS change avec la barre Safari et le clavier. */
+  useEffect(() => {
+    const el = page.current;
+    if (!el) return;
+    const sync = () => {
+      if (window.innerWidth >= 900) {
+        el.style.top = '';
+        el.style.height = '';
+        return;
+      }
+      const vv = window.visualViewport;
+      const haut = vv?.offsetTop ?? 0;
+      const h = vv?.height ?? window.innerHeight;
+      el.style.top = haut ? `${Math.round(haut)}px` : '0px';
+      el.style.height = `${Math.round(h)}px`;
+    };
+    sync();
+    window.visualViewport?.addEventListener('resize', sync);
+    window.visualViewport?.addEventListener('scroll', sync);
+    window.addEventListener('orientationchange', sync);
+    return () => {
+      window.visualViewport?.removeEventListener('resize', sync);
+      window.visualViewport?.removeEventListener('scroll', sync);
+      window.removeEventListener('orientationchange', sync);
+    };
+  }, []);
 
   const enCours = useRef(false);
   const role = chemin.split('/')[1];
@@ -137,18 +148,23 @@ export function CadreEcran({ chemin, Composant }: { chemin: string; Composant: C
   const onClick = (e: MouseEvent) => {
     if (suivre(e.target)) e.preventDefault();
   };
+  const onFocus = (e: FocusEvent) => {
+    const t = e.target;
+    if (!(t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement)) return;
+    window.setTimeout(() => t.scrollIntoView({ block: 'center' }), 280);
+  };
   const onKeyDown = (e: KeyboardEvent) => {
     if ((e.key === 'Enter' || e.key === ' ') && suivre(e.target)) e.preventDefault();
   };
 
   return (
-    <div className="tf-page">
+    <div ref={page} className="tf-page">
       <div
         ref={cadre}
         className="tf-cadre"
-        style={{ zoom, height: `calc(100dvh / ${zoom})` }}
         onClick={onClick}
         onKeyDown={onKeyDown}
+        onFocus={onFocus}
       >
         <Suspense fallback={null}>
           <ActionsCtx.Provider value={actions}>

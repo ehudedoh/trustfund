@@ -14,7 +14,9 @@ import { useSessionApp } from '../../app/sessionContext';
 import { courantService } from '../../services/courant';
 import { EtatVide } from '../../components/ui/EtatVide';
 import { formatDateFr, formatFcfa } from '../../services/format';
-import { dossierBeneficiaire, heureLome } from '../../services/vues';
+import { dossierBeneficiaire, heureLome, suiviLivraisonBeneficiaire } from '../../services/vues';
+import { WidgetLivraison } from '../../components/ui/WidgetLivraison';
+import { StepperLivraison } from '../../components/ui/StepperLivraison';
 
 function PwaV2IndicateurDaccueilIOs({ className }: { className?: string }) {
   return (
@@ -28,6 +30,7 @@ export default function B23SuiviDuDossierIOs() {
   const navigate = useNavigate();
   const { etat, compte } = useSessionApp();
   const d = compte ? dossierBeneficiaire(etat, compte.id, courantService.dossier()) : undefined;
+  const livraison = compte ? suiviLivraisonBeneficiaire(etat, compte) : undefined;
   const ORDRE = ['demande', 'valide', 'paye', 'livre', 'cloture'];
   const idx = d ? (d.refus ? 1 : ORDRE.indexOf(d.etape)) : -1;
   const etape = (i: number) => (i < idx ? 'fait' : i === idx ? 'courant' : 'avenir');
@@ -35,7 +38,7 @@ export default function B23SuiviDuDossierIOs() {
   useActions(d ? { '95:541': () => { courantService.ouvrirDossier(d.id); navigate('/beneficiaire/b-24'); } } : {});
   return (
     <div className="bg-[var(--role\/page-bg,#f4f0fa)] content-stretch flex flex-col items-start relative size-full" data-node-id="95:521" data-name="B-23 · Suivi du dossier · iOS">
-      <div className="tf-statusbar h-[62px] relative shrink-0 w-[393px]" data-node-id="95:522" data-name="Barre d’état iOS">
+      <div className="tf-statusbar h-[62px] relative shrink-0 w-full" data-node-id="95:522" data-name="Barre d’état iOS">
         <p className="[word-break:break-word] absolute font-sans font-semibold lh-auto left-[28px] not-italic text-[17px] text-[color:var(--color\/text,#111827)] top-[22px] whitespace-nowrap" data-node-id="I95:522;86:4">
           9:41
         </p>
@@ -66,10 +69,36 @@ export default function B23SuiviDuDossierIOs() {
             </div>
           </div>
           <p className="[word-break:break-word] font-logo font-bold leading-[34px] relative shrink-0 text-[28px] text-[color:var(--color\/text,#111827)] w-full" data-node-id="95:540">
-            Suivi du dossier
+            Suivi en direct
           </p>
         </div>
         <div className="content-stretch flex flex-[1_0_0] flex-col gap-[16px] items-start justify-center min-h-px relative w-full" data-node-id="216:9661" data-name="Zone centrale · Contenu">
+          {livraison && d && livraison.dossierId === d.id && (
+            <>
+              <WidgetLivraison
+                suivi={livraison}
+                labelSuivre="Voir le dossier"
+                onSuivre={() => { courantService.ouvrirDossier(d.id); navigate('/beneficiaire/b-24'); }}
+                onConstater={() => { courantService.ouvrirDossier(d.id); navigate('/beneficiaire/b-31'); }}
+                onPreuve={(cle) => {
+                  courantService.ouvrirDossier(d.id);
+                  if (cle === 'photo') navigate('/beneficiaire/b-31');
+                  else if (cle === 'recu') navigate('/beneficiaire/b-42');
+                }}
+                onAppeler={
+                  livraison.partenaire.telephone
+                    ? () => window.open(`tel:${livraison.partenaire.telephone}`, '_self')
+                    : undefined
+                }
+                onSms={
+                  livraison.partenaire.telephone
+                    ? () => window.open(`sms:${livraison.partenaire.telephone}`, '_self')
+                    : undefined
+                }
+              />
+              <StepperLivraison suivi={livraison} />
+            </>
+          )}
           {d ? (<div className="[word-break:break-word] bg-[var(--color\/surface,white)] content-stretch flex flex-col gap-[8px] items-start lh-auto not-italic overflow-clip p-[20px] relative rounded-[24px] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.05)] shrink-0 w-full" data-node-id="95:541" data-name="Frame">
             <p className="font-sans font-medium relative shrink-0 text-[12px] text-[color:var(--color\/text-muted,#4b5563)] tracking-[1px] uppercase whitespace-nowrap" data-node-id="95:542">
               {d?.id ?? ''}
@@ -182,7 +211,7 @@ export default function B23SuiviDuDossierIOs() {
           </div>)}
         </div>
       </div>
-      <div className="content-stretch flex h-[68px] items-end justify-center pb-[4px] px-[20px] relative shrink-0 w-[393px]" data-node-id="95:575" data-name="PWA v2 / Tab bar iOS">
+      <div className="content-stretch flex h-[68px] w-full max-w-full items-end justify-center pb-[4px] px-[20px] relative shrink-0" data-node-id="95:575" data-name="PWA v2 / Tab bar iOS">
         <div className="bg-[var(--color\/surface,white)] content-stretch flex h-[64px] items-center justify-between overflow-clip px-[10px] relative rounded-[24px] shadow-[0px_8px_24px_0px_rgba(15,10,26,0.08)] shrink-0 w-[361px]" data-node-id="I95:575;239:11387" data-name="Pilule nav">
           <div className="content-stretch flex h-[40px] items-center justify-center overflow-clip relative shrink-0 w-[48px]" data-node-id="I95:575;86:32" data-name="Tab · Accueil">
             <div className="relative shrink-0 size-[20px]" data-node-id="I95:575;210:8763" data-name="ic/house">
@@ -216,7 +245,7 @@ export default function B23SuiviDuDossierIOs() {
           </div>
         </div>
       </div>
-      <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] items-center justify-center relative shrink-0 w-[393px]" />
+      <PwaV2IndicateurDaccueilIOs className="tf-homeind content-stretch flex h-[28px] w-full items-center justify-center relative shrink-0" />
     </div>
   );
 }

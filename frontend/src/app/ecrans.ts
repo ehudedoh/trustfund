@@ -120,4 +120,5 @@ export const ecrans: EcranDef[] = [
 export const ecransAjoutes: EcranDef[] = (['beneficiaire', 'fournisseur', 'financier'] as const).flatMap((role) => [
   { code: 'Mes informations', titre: 'Mes informations', role, chemin: `/${role}/compte/informations`, figmaId: '', Composant: lazy(() => import('../auth/commun/MesInformations')) },
   { code: 'Changer PIN', titre: 'Changer le code PIN', role, chemin: `/${role}/compte/pin`, figmaId: '', Composant: lazy(() => import('../auth/commun/ChangerPin')) },
+  { code: 'Confidentialité', titre: 'Confidentialité', role, chemin: `/${role}/compte/confidentialite`, figmaId: '', Composant: lazy(() => import('../auth/commun/Confidentialite')) },
 ]);

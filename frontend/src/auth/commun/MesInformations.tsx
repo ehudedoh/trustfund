@@ -137,14 +137,14 @@ export default function MesInformations() {
     );
   }
 
-  async function choisirPhoto(file?: File) {
+  async function importerPhoto(file?: File) {
     if (!file || !compte) return;
     const blob = await redimensionnerImage(file, 256);
     const id = `photo-${compte.id}-${Date.now()}`;
     await idbSauver({ id, blob, mime: blob.type, creeLe: new Date().toISOString() });
     if (compte.photoProfilId) await idbSupprimer(compte.photoProfilId);
     comptesService.majCompte(compte.id, { photoProfilId: id });
-    setMessage('Photo mise à jour.');
+    setMessage('Photo importée.');
   }
 
   async function retirerPhoto() {
@@ -183,15 +183,17 @@ export default function MesInformations() {
           <div className={C_CARTE} data-name="Carte · Photo de profil">
             <div className="bg-[var(--role\/soft,#ede7fb)] content-stretch flex items-center justify-center overflow-clip relative rounded-[24px] shrink-0 size-[48px]">
               <PhotoProfil photoId={compte.photoProfilId} />
-              <p className="[word-break:break-word] font-sans font-semibold lh-auto not-italic relative shrink-0 text-[16px] text-[color:var(--role\/primary,#6d28d9)] text-center whitespace-nowrap">
-                {initiales(compte.prenom, compte.nom)}
-              </p>
+              {!compte.photoProfilId && (
+                <p className="[word-break:break-word] font-sans font-semibold lh-auto not-italic relative shrink-0 text-[16px] text-[color:var(--role\/primary,#6d28d9)] text-center whitespace-nowrap">
+                  {initiales(compte.prenom, compte.nom)}
+                </p>
+              )}
             </div>
             <div className="[word-break:break-word] content-stretch flex flex-[1_0_0] flex-col gap-[4px] items-start min-w-px overflow-clip relative">
               <p className={C_LIB}>Photo de profil</p>
               <div className="flex gap-[16px]">
                 <p className={C_LIEN} role="button" style={{ cursor: 'pointer' }} onClick={() => fichier.current?.click()}>
-                  {compte.photoProfilId ? 'Changer la photo' : 'Ajouter une photo'}
+                  {compte.photoProfilId ? 'Changer la photo' : 'Importer une photo'}
                 </p>
                 {compte.photoProfilId && (
                   <p className={C_LIEN} role="button" style={{ cursor: 'pointer' }} onClick={retirerPhoto}>
@@ -199,7 +201,7 @@ export default function MesInformations() {
                   </p>
                 )}
               </div>
-              <input ref={fichier} type="file" accept="image/*" hidden onChange={(e) => choisirPhoto(e.target.files?.[0])} />
+              <input ref={fichier} type="file" accept="image/*" hidden onChange={(e) => importerPhoto(e.target.files?.[0])} />
             </div>
           </div>
           {champs.map((c) => (

@@ -62,9 +62,11 @@ export default function F19SaisieDuPinIOs() {
           <div className="content-stretch flex flex-col gap-[8px] items-center overflow-clip pt-[24px] relative shrink-0 w-full" data-node-id="134:767" data-name="Frame">
             <div className="bg-[var(--role\/soft,#ede7fb)] content-stretch flex items-center justify-center overflow-clip relative rounded-[32px] shrink-0 size-[64px]" data-node-id="134:768" data-name="Frame">
 <PhotoProfil photoId={compte?.photoProfilId} />
+              {!compte?.photoProfilId && (
               <p className="[word-break:break-word] font-sans font-semibold lh-auto not-italic relative shrink-0 text-[18px] text-[color:var(--role\/primary,#6d28d9)] text-center whitespace-nowrap" data-node-id="134:769">
                 {initiales(compte?.prenom ?? '', compte?.nom ?? '')}
               </p>
+              )}
             </div>
             <p className="[word-break:break-word] font-logo font-bold lh-auto relative shrink-0 text-[24px] text-[color:var(--color\/text,#111827)] text-center whitespace-nowrap" data-node-id="134:770">
               {`Bonjour, ${compte?.prenom ?? ''}`}

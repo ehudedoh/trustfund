@@ -2,8 +2,8 @@
 // Ne pas modifier à la main : la maquette Figma fait foi.
 import imgGroup from '../../assets/figma/group-cc049354.svg';
 import imgPwaV2IcWallet from '../../assets/figma/pwa-v2-ic-wallet-16aa087f.svg';
-import imgV2IconShieldCheck from '../../assets/figma/v2-icon-shield-check-19ad28cc.svg';
 import imgPwaV2IcClock from '../../assets/figma/pwa-v2-ic-clock-ae7d8148.svg';
+import { CarteScore } from '../../components/ui/CarteScore';
 import { useNavigate } from 'react-router-dom';
 import { useActions } from '../../app/actions';
 import { useSessionApp } from '../../app/sessionContext';
@@ -96,19 +96,11 @@ export default function Fi24AutoriserLeVersementIOs() {
               </p>
             </div>
           </div>
-          <div className="bg-[var(--color\/surface,white)] content-stretch flex gap-[12px] h-[100px] items-start overflow-clip p-[20px] relative rounded-[var(--radius\/16,16px)] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.05)] shrink-0 w-full" data-node-id="200:8672" data-name="Score de confiance · 86 %">
-            <div className="overflow-clip relative shrink-0 size-[22px]" data-node-id="200:8673" data-name="V2 / icon/shield-check">
-              <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgV2IconShieldCheck} />
-            </div>
-            <div className="[word-break:break-word] content-stretch flex flex-[1_0_0] flex-col gap-[4px] items-start min-w-px overflow-clip relative" data-node-id="200:8675" data-name="Détail">
-              <p className="font-logo font-bold leading-[21px] relative shrink-0 text-[15px] text-[color:var(--color\/text,#111827)] w-full" data-node-id="200:8676">
-                {t?.score === undefined ? 'Score de confiance · non défini' : `Score de confiance · ${t.score} %`}
-              </p>
-              <p className="font-sans font-normal leading-[18px] not-italic relative shrink-0 text-[13px] text-[color:var(--color\/text-muted,#4b5563)] w-full" data-node-id="200:8677">
-                Seuil requis : 80 % · consulter les éléments d’explication.
-              </p>
-            </div>
-          </div>
+          <CarteScore
+            nodeId="200:8672"
+            score={t?.score}
+            legende="Seuil requis : 80 % · consulter les éléments d’explication."
+          />
           <div className="bg-[var(--color\/surface,white)] content-stretch flex gap-[12px] h-[100px] items-start overflow-clip p-[20px] relative rounded-[var(--radius\/16,16px)] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.05)] shrink-0 w-full" data-node-id="200:8678" data-name="Conversion FCFA / USDC">
             <div className="overflow-clip relative shrink-0 size-[22px]" data-node-id="200:8679" data-name="PWA v2 / ic / clock">
               <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgPwaV2IcClock} />

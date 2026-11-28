@@ -8,7 +8,7 @@ import { ecrans, ecransAjoutes } from './ecrans';
 import { SessionProvider } from './SessionProvider';
 import { useSessionApp } from './sessionContext';
 
-/** Mode « maquette » : affiche la barre d'état iOS et l'indicateur d'accueil exactement comme dans Figma (?maquette=1). */
+/** Mode « maquette » : affiche l'indicateur d'accueil exactement comme dans Figma (?maquette=1). */
 const parametres = new URLSearchParams(window.location.search);
 if (parametres.has('maquette')) sessionStorage.setItem('tf-maquette', parametres.get('maquette') === '0' ? '0' : '1');
 
