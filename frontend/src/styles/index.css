@@ -153,7 +153,7 @@
   max-width: 100%;
   min-width: 0;
 }
-.tf-cadre [data-name='Cases code'] > * {
+.tf-cadre [data-name='Cases code'] > *:not(.tf-code-saisie) {
   flex: 1 1 0 !important;
   width: auto !important;
   max-width: 52px;

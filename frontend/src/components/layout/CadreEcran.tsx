@@ -95,10 +95,12 @@ export function CadreEcran({ chemin, Composant }: { chemin: string; Composant: C
     sync();
     window.visualViewport?.addEventListener('resize', sync);
     window.visualViewport?.addEventListener('scroll', sync);
+    window.addEventListener('resize', sync);
     window.addEventListener('orientationchange', sync);
     return () => {
       window.visualViewport?.removeEventListener('resize', sync);
       window.visualViewport?.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
       window.removeEventListener('orientationchange', sync);
     };
   }, []);
