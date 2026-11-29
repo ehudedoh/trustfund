@@ -52,7 +52,7 @@ export const ecrans: EcranDef[] = [
   { code: 'B-38', titre: "Ouvrir un litige", role: 'beneficiaire', chemin: '/beneficiaire/b-38', figmaId: '200:6002', Composant: lazy(() => import('../roles/beneficiaire/B_38')) },
   { code: 'B-39', titre: "Dossier clôturé", role: 'beneficiaire', chemin: '/beneficiaire/b-39', figmaId: '200:6135', Composant: lazy(() => import('../roles/beneficiaire/B_39')) },
   { code: 'B-40', titre: "Quel besoin financer ?", role: 'beneficiaire', chemin: '/beneficiaire/b-40', figmaId: '200:6266', Composant: lazy(() => import('../roles/beneficiaire/B_40')) },
-  { code: 'B-41', titre: "Mon compte structure", role: 'beneficiaire', chemin: '/beneficiaire/b-41', figmaId: '200:6397', Composant: lazy(() => import('../roles/beneficiaire/B_41')) },
+  { code: 'B-41', titre: "Profil", role: 'beneficiaire', chemin: '/beneficiaire/b-41', figmaId: '200:6397', Composant: lazy(() => import('../roles/beneficiaire/B_41')) },
   { code: 'B-42', titre: "Reçu de paiement (PDF)", role: 'beneficiaire', chemin: '/beneficiaire/b-42', figmaId: '246:10356', Composant: lazy(() => import('../roles/beneficiaire/B_42')) },
   { code: 'F-07', titre: "Création du compte", role: 'fournisseur', chemin: '/compte/fournisseur/f-07', figmaId: '129:3439', Composant: lazy(() => import('../auth/fournisseur/F_07')) },
   { code: 'F-08', titre: "Envoi en cours", role: 'fournisseur', chemin: '/compte/fournisseur/f-08', figmaId: '129:3485', Composant: lazy(() => import('../auth/fournisseur/F_08')) },
@@ -85,7 +85,7 @@ export const ecrans: EcranDef[] = [
   { code: 'F-35', titre: "Signaler un désaccord", role: 'fournisseur', chemin: '/fournisseur/f-35', figmaId: '200:7448', Composant: lazy(() => import('../roles/fournisseur/F_35')) },
   { code: 'F-36', titre: "Dossier gelé", role: 'fournisseur', chemin: '/fournisseur/f-36', figmaId: '200:7560', Composant: lazy(() => import('../roles/fournisseur/F_36')) },
   { code: 'F-37', titre: "Conserver vos ventes", role: 'fournisseur', chemin: '/fournisseur/f-37', figmaId: '200:7674', Composant: lazy(() => import('../roles/fournisseur/F_37')) },
-  { code: 'F-38', titre: "Mon compte fournisseur", role: 'fournisseur', chemin: '/fournisseur/f-38', figmaId: '200:7788', Composant: lazy(() => import('../roles/fournisseur/F_38')) },
+  { code: 'F-38', titre: "Profil", role: 'fournisseur', chemin: '/fournisseur/f-38', figmaId: '200:7788', Composant: lazy(() => import('../roles/fournisseur/F_38')) },
   { code: 'F-39', titre: "Reçu des fonds reçus (PDF)", role: 'fournisseur', chemin: '/fournisseur/f-39', figmaId: '246:10461', Composant: lazy(() => import('../roles/fournisseur/F_39')) },
   { code: 'F-40', titre: "Notification push · écran verrouillé", role: 'fournisseur', chemin: '/fournisseur/f-40', figmaId: '246:10514', Composant: lazy(() => import('../roles/fournisseur/F_40')) },
   { code: 'FI-07', titre: "Création du compte", role: 'financier', chemin: '/compte/financier/fi-07', figmaId: '143:2174', Composant: lazy(() => import('../auth/financier/FI_07')) },
@@ -112,7 +112,7 @@ export const ecrans: EcranDef[] = [
   { code: 'FI-27', titre: "Confirmer le paiement", role: 'financier', chemin: '/financier/fi-27', figmaId: '200:8786', Composant: lazy(() => import('../roles/financier/FI_27')) },
   { code: 'FI-28', titre: "Dossier gelé par litige", role: 'financier', chemin: '/financier/fi-28', figmaId: '200:8884', Composant: lazy(() => import('../roles/financier/FI_28')) },
   { code: 'FI-29', titre: "Dossiers à examiner", role: 'financier', chemin: '/financier/fi-29', figmaId: '200:8982', Composant: lazy(() => import('../roles/financier/FI_29')) },
-  { code: 'FI-30', titre: "Mon compte financier", role: 'financier', chemin: '/financier/fi-30', figmaId: '200:9078', Composant: lazy(() => import('../roles/financier/FI_30')) },
+  { code: 'FI-30', titre: "Profil", role: 'financier', chemin: '/financier/fi-30', figmaId: '200:9078', Composant: lazy(() => import('../roles/financier/FI_30')) },
   { code: 'FI-31', titre: "Analytique", role: 'financier', chemin: '/financier/fi-31', figmaId: '246:10627', Composant: lazy(() => import('../roles/financier/FI_31')) },
 ];
 
