@@ -1,12 +1,24 @@
-# Talk ia
+# TALK IA — Assistant intelligent de TrustFund
 
-Assistant de TrustFund pour le hackathon DevSpark. Cette première version dialogue en français, appelle des outils, lit Solana sans jamais écrire, et signale des anomalies possibles avec des règles explicables.
+**TALK IA** est le service d'intelligence artificielle de la plateforme **TrustFund**, développé dans le cadre du hackathon DevSpark.
 
-Talk ia ne signe pas de transaction, ne débloque pas d'argent, ne calcule pas le score de confiance et n'accuse personne.
+Son rôle est d'accompagner les utilisateurs dans la compréhension et le suivi des projets financés, de consulter les informations disponibles, d'exploiter la documentation technique et métier, et de signaler des anomalies potentielles de manière explicable.
 
-## Installation (Windows, PowerShell)
+Cette première version dispose d'un agent conversationnel, d'un système de recherche documentaire (RAG), d'outils de consultation Solana en lecture seule et d'un moteur de détection d'anomalies basé sur des règles.
 
-Depuis le dossier du projet. Python 3.11 ou plus, commande `python`. Sous Windows, désactive l'alias du Microsoft Store si `python` ouvre le Store.
+TALK IA ne signe aucune transaction, ne débloque aucun fonds, ne calcule aucun score de confiance et n'accuse personne.
+
+---
+
+## 1. Installation
+
+### Prérequis
+
+- Python 3.11 ou supérieur.
+- Windows et PowerShell (les autres environnements peuvent également être utilisés avec les adaptations nécessaires).
+- Une clé API Gemini pour les appels réels au modèle.
+
+Depuis le dossier du projet :
 
 ```powershell
 python -m venv .venv
@@ -15,218 +27,499 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Si `Activate.ps1` est bloqué, lancer `Set-ExecutionPolicy -Scope Process Bypass` puis réactiver le venv.
+Si l'activation de l'environnement virtuel est bloquée :
 
-Renseigner ensuite `.env`. Le fichier réel ne doit pas être commité. `DEMO_MODE` reste `false` tant qu'une démonstration fictive n'est pas voulue. Les secrets restent des placeholders à remplacer : `INTERNAL_API_KEY=<générer une valeur aléatoire>`, `IDENTITY_SIGNING_SECRET=<générer une valeur aléatoire>`, `GEMINI_API_KEY=<clé fournie à part>`.
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\.venv\Scripts\Activate.ps1
+```
 
-## Lancement
+Renseigner ensuite les variables nécessaires dans `.env`.
+
+Les secrets doivent être générés et conservés localement. Le fichier `.env` ne doit jamais être commité.
+
+`DEMO_MODE` reste à `false` par défaut.
+
+---
+
+## 2. Lancement
+
+Activer l'environnement virtuel :
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
+```
+
+Démarrer le serveur FastAPI :
+
+```powershell
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Si le port 8000 est occupé, lancer avec `--port 8001`.
+Si le port 8000 est occupé, utiliser le port 8001.
 
-Documentation interactive : `http://127.0.0.1:8000/docs`
+Documentation interactive :
 
-Santé :
+```text
+http://127.0.0.1:8000/docs
+```
+
+Vérification de l'état du service :
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8000/health
 ```
 
-Chat :
+### Endpoint principal
 
-Le chat exige deux en-têtes : `X-Internal-Key` et `X-User-Identity`. Le second est un jeton HMAC émis par le backend (`iss`, `aud`, `iat`, `exp`, `user_id`, `role`, `dossier_ids`). Le corps ne porte ni rôle ni utilisateur. Voir `docs/backend_contract.md` et la section « Créer le jeton de test ».
-
-```powershell
-$headers = @{
-  "X-Internal-Key" = $env:INTERNAL_API_KEY
-  "X-User-Identity" = $env:TALK_IA_TOKEN
-}
-$body = @{ message = "Comment fonctionne une tranche ?" } | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/chat -Headers $headers -ContentType "application/json" -Body $body
+```text
+POST /api/v1/chat
 ```
 
-Tests, sans Gemini et sans Solana réel :
+Le chat nécessite deux en-têtes :
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest
+- `X-Internal-Key` : clé interne du service.
+- `X-User-Identity` : jeton d'identité signé par le backend.
+
+Le jeton contient notamment les informations suivantes :
+
+- `iss`
+- `aud`
+- `iat`
+- `exp`
+- `user_id`
+- `role`
+- `dossier_ids`
+
+Le corps de la requête ne permet pas à l'utilisateur de définir lui-même son rôle ou son identité.
+
+Voir `docs/backend_contract.md` pour le contrat d'intégration.
+
+---
+
+## 3. Modèle d'intelligence artificielle
+
+Le moteur conversationnel utilise **Gemini**, via le SDK `google-genai` et une interface indépendante `LLMProvider`.
+
+Le modèle actuellement retenu pour les tests fonctionnels est :
+
+```env
+TALK_IA_MODEL_NAME=gemini-3.5-flash
 ```
 
-Appels réels, à lancer à part :
+Le nom du modèle est configurable à travers la variable `TALK_IA_MODEL_NAME`.
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -m integration
-.\.venv\Scripts\python.exe scripts\eval_scenarios.py
-.\.venv\Scripts\python.exe scripts\list_gemini_models.py
-.\.venv\Scripts\python.exe scripts\export_anomaly_dataset.py
+Gemini intervient principalement pour :
+
+- Comprendre les demandes formulées en français.
+- Produire des réponses conversationnelles.
+- Exploiter les informations documentaires récupérées.
+- Décider de l'utilisation des outils disponibles.
+- Expliquer les résultats des consultations et des analyses.
+
+Les règles de sécurité et les autorisations ne dépendent pas uniquement du modèle. Elles sont appliquées par le code du service et le backend.
+
+---
+
+## 4. Architecture générale
+
+```text
+                    PLATEFORME TRUSTFUND
+                            |
+                            |
+                       API FastAPI
+                            |
+             /health /api/v1/chat /events
+                            |
+                            |
+                    ORCHESTRATEUR TALK IA
+                            |
+              +-------------+-------------+
+              |                           |
+       AGENT CONVERSATIONNEL        AGENT ANTIFRAUDE
+              |                           |
+       Gemini + outils                Règles R01 à R07
+              |                           |
+              +-------------+-------------+
+                            |
+                  SERVICES DOCUMENTAIRES
+                            |
+               +------------+------------+
+               |            |            |
+              RAG        SolanaReader   Journal
+               |            |            |
+          Documents      Lecture       Anomalies
+          TrustFund      blockchain    explicables
+          Juridiques
+          Techniques
+                            |
+                       BACKEND
+                    (not_connected)
 ```
 
-## Modèle
+### Composants principaux
 
-Le nom vient de `TALK_IA_MODEL_NAME`. La clé de ce projet autorise `gemini-3.8-flash` pour `generateContent`. C'est le modèle retenu : texte, appels d'outils dans le SDK `google-genai`, et latence de la famille Flash. Le cœur passe par l'interface `LLMProvider`.
+| Composant | Responsabilité |
+|---|---|
+| API FastAPI | Exposition des endpoints |
+| Orchestrateur | Sélectionne et coordonne les agents |
+| Agent conversationnel | Dialogue et utilisation des outils |
+| Agent antifraude | Détection d'anomalies par règles |
+| RAG | Recherche dans les documents |
+| SolanaReader | Consultation de données blockchain |
+| Journal d'anomalies | Conservation des alertes et décisions |
+| BackendClient | Préparation de la communication avec TrustFund |
 
-## Architecture
+### Sécurité et responsabilités
 
+TALK IA est un assistant d'aide à l'analyse. Il ne possède pas le pouvoir de prendre des décisions financières.
+
+- Le backend reste responsable des utilisateurs, des rôles, des projets et des autorisations.
+- Solana fournit les informations relatives aux transactions et aux états on-chain.
+- Les documents personnels et justificatifs ne doivent pas être exposés inutilement sur la blockchain.
+- Les décisions financières nécessitent les autorisations et validations prévues par TrustFund.
+- Une anomalie détectée ne constitue pas une preuve de fraude.
+
+---
+
+## 5. Recherche documentaire (RAG)
+
+TALK IA intègre un système de recherche documentaire permettant de consulter plusieurs catégories de connaissances.
+
+### Collections disponibles
+
+**Collection métier TrustFund**
+
+- `Guide_complet_TrustFund_pour_Lia.pdf`
+- `Cahier_des_charges_tracabilite_fonds.pdf`
+- `TrustFund_Cas_d_usage.docx`
+
+Cette collection permet de comprendre les règles métier, les processus de financement et les scénarios du projet.
+
+**Collection juridique**
+
+Répertoire :
+
+```text
+knowledge_sources/legal/
 ```
-API FastAPI  /health  /api/v1/chat  /api/v1/events  /api/v1/anomalies/{id}/decision
-        |
-Orchestrateur Talk ia
-        |
-Agent conversationnel (boucle d'outils)    Agent antifraude (règles R01 à R07)
-        |
-Recherche documentaire (guide, cahier, cas d'usage) + outils
-        |
-Outils : backend (not_connected) | SolanaReader (lecture) | journal d'anomalies
-        |
-Canaux préparés : voix, email, SMS (non implémentés)
-Agents préparés : document, vision, financier (désactivés)
+
+Elle contient les documents juridiques et réglementaires, y compris ceux organisés dans des sous-dossiers.
+
+**Collection technique Solana**
+
+Répertoire :
+
+```text
+knowledge_sources/solana_technical/
 ```
 
-## Documents et recherche
+Elle contient la documentation technique relative aux comptes, transactions, instructions et tokens SPL, notamment Token-2022 et des rapports d'audit de sécurité.
 
-Lia lit trois sources, sans les traiter comme des ordres :
+Ces collections restent séparées afin d'éviter de confondre une recommandation métier, une règle juridique et une information technique.
 
-- `Guide_complet_TrustFund_pour_Lia.pdf` — consolidation. Une recommandation du guide n'est pas une décision d'équipe.
-- `Cahier_des_charges_tracabilite_fonds.pdf` — exigences de la version de travail.
-- `TrustFund_Cas_d_usage.docx` — scénario de hackathon. Les mentions « à confirmer » et « analyse » restent ouvertes.
+### Améliorations de la recherche
 
-La recherche par défaut est lexicale et cite le document, la section et la page. Un fichier déposé dans `knowledge_sources/` (`.pdf`, `.docx`, `.md`, `.txt`, `.html`) est pris en compte au redémarrage, sans modifier le code. `scripts/build_knowledge_index.py` ajoute des embeddings Gemini dans `data/knowledge_vectors.json` quand la clé est présente. Sans ce fichier, Lia répond quand même. Si les textes n'ont pas changé, le script ne rappelle pas Gemini.
+Le système utilise une recherche lexicale basée sur un classement de type BM25/TF-IDF, avec des mécanismes d'expansion de termes pour améliorer la correspondance entre les formulations françaises et les documents techniques en anglais.
 
-Trois collections restent séparées. Les documents TrustFund sont la collection métier. `knowledge_sources/legal/` est la collection juridique, sous-dossiers compris. `knowledge_sources/solana_technical/` est la documentation technique Solana : elle n'est ni une règle TrustFund ni un texte de loi.
+Le routage des questions distingue notamment :
 
-Un PDF juridique ou technique n'est indexé que si le texte extrait est lisible. Un scan sans OCR, ou un texte illisible, est ignoré par la recherche et signalé comme non exploitable. Les originaux ne sont pas supprimés. L'OCR français demande Tesseract avec la langue `fra`, et le module `pymupdf` pour rendre les pages. Sans ces deux éléments, un scan reste hors de l'index.
+- Les questions métier TrustFund.
+- Les questions juridiques.
+- Les questions techniques Solana.
 
-À côté de chaque texte juridique, un `nom.meta.json` peut indiquer le titre, le numéro, la juridiction (`Togo`, `UMOA`, `UEMOA`, `OHADA` ou une autre), l'autorité, les dates, l'article, le chapitre, le statut, le texte modificatif et la source. Un champ vide n'est pas repris. Lia ne le devine pas. Le modèle de clés vides est `knowledge_sources/legal/EXEMPLE.meta.json`.
+Les requêtes portant sur Token-2022 sont également prises en compte dans le routage Solana.
 
-Ingestion, au redémarrage du serveur :
+La recherche peut citer le document, la section et la page correspondants lorsqu'ils sont disponibles.
 
-```powershell
-uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
+### Ingestion des documents
 
-Mise à jour des embeddings, seulement pour les passages nouveaux ou modifiés :
+Les formats pris en charge comprennent :
+
+- PDF
+- DOCX
+- Markdown
+- TXT
+- HTML
+
+Les documents placés dans `knowledge_sources/` sont pris en compte lors de la construction de la base documentaire au démarrage.
+
+Pour enrichir les passages avec des embeddings Gemini :
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\build_knowledge_index.py
 ```
 
-Les questions de règle renvoient `sources` et `notices` (`contradiction:…`, `undefined:…`). Le journal `data/answers.jsonl` garde la question, la réponse et ces sources. Il ne garde pas l'identifiant utilisateur.
+Cette opération ne traite que les passages nouveaux ou modifiés lorsque les mécanismes de détection de changements le permettent.
 
-Quand les documents divergent, Lia doit le dire. Exemples déjà repérés : formule du score de 80 %, gel d'un litige, destinataire du paiement, et signature d'une attestation par Lia. Cet assistant ne signe pas, ne calcule pas le score et ne libère pas de fonds.
+Sans embeddings, la recherche lexicale reste disponible.
 
-## Agents
+### Limites de l'extraction documentaire
 
-| Agent | Statut | Rôle actuel | Plus tard |
-| --- | --- | --- | --- |
-| orchestrateur | actif | Choisit un module et reste l'unique interlocuteur | — |
-| conversationnel | actif | Dialogue et boucle d'outils | — |
-| antifraude | actif | Règles fixes, explication en français | Améliorer les règles avec le journal |
-| documentaire | désactivé | Répond `not_available` | OCR et justificatifs |
-| vision | désactivé | Répond `not_available` | Photos de l'application |
-| financier | désactivé | Répond `not_available` | Budgets et dépenses |
+Un PDF scanné ou illisible ne peut pas être correctement exploité sans OCR.
 
-## Outils encore à brancher
+Pour les documents nécessitant une reconnaissance de texte, l'environnement doit disposer de :
+
+- Tesseract OCR.
+- La langue française `fra`.
+- PyMuPDF pour le rendu des pages.
+
+Un document non exploitable est signalé et n'est pas considéré comme une source fiable.
+
+### Gestion des divergences
+
+Lorsque plusieurs documents présentent des informations contradictoires, Lia doit signaler les divergences au lieu d'inventer une règle définitive.
+
+Exemples de sujets nécessitant une clarification :
+
+- Formule du score de confiance de 80 %.
+- Gestion du gel d'un litige.
+- Destinataire exact d'un paiement.
+- Signature d'une attestation par Lia.
+
+Le système conserve les sources et les notices associées aux réponses documentaires.
+
+Le journal `data/answers.jsonl` conserve les questions, réponses et sources, sans enregistrer l'identifiant utilisateur.
+
+---
+
+## 6. Agents et fonctionnalités
+
+| Agent | État | Fonction |
+|---|---|---|
+| Orchestrateur | Actif | Coordonne les agents |
+| Conversationnel | Actif | Dialogue avec Gemini et utilise les outils |
+| Antifraude | Actif | Détecte des anomalies avec les règles R01 à R07 |
+| Documentaire spécialisé | Désactivé | Analyse des justificatifs soumis |
+| Vision | Désactivé | Analyse des photos et images soumises |
+| Financier | Désactivé | Analyse financière avancée |
+
+**Important :** le RAG documentaire est déjà utilisé par l'agent conversationnel. L'agent documentaire spécialisé, lui, n'est pas encore activé pour analyser automatiquement les justificatifs transmis par les utilisateurs.
+
+---
+
+## 7. Outils disponibles
 
 | Outil | État |
-| --- | --- |
-| `get_project_details` | `not_connected` sans backend, dossier fictif en mode démo |
-| `get_funding_status` | idem |
-| `get_project_budget` | idem |
-| `get_submitted_proofs` | idem |
-| `get_payment_transaction` | idem, la référence vient du backend |
-| `verify_transaction_onchain` | implémenté, lecture seule |
-| `check_anomalies` | implémenté pour financeur et administrateur |
+|---|---|
+| `get_project_details` | `not_connected` sans backend |
+| `get_funding_status` | `not_connected` sans backend |
+| `get_project_budget` | `not_connected` sans backend |
+| `get_submitted_proofs` | `not_connected` sans backend |
+| `get_payment_transaction` | `not_connected` sans backend |
+| `verify_transaction_onchain` | Implémenté, lecture seule |
+| `check_anomalies` | Implémenté pour financeur et administrateur |
 | `analyze_receipt` | `not_available` |
 | `compare_expenses` | `not_connected` |
 | `generate_verification_report` | `not_connected` |
-| `draft_notification` | prépare un texte, n'envoie rien |
+| `draft_notification` | Prépare un texte, sans envoi |
 
-Le contrat proposé au backend est dans `docs/backend_contract.md`. Le branchement pas à pas est dans `docs/README_BACKEND.md`.
+Le contrat d'intégration avec le backend est disponible dans :
 
-## Mode démo
-
-`DEMO_MODE=false` par défaut. Un message utilisateur ne peut pas l'activer. Quand il est actif, `/health` le dit, `is_demo` vaut vrai, et chaque réponse commence par une mention fictive.
-
-Dossiers : `demo-event` (sponsoring d'événement), `demo-ferme` (achat d'une récolte), `demo-campus` (sponsoring d'école, écarts volontaires de montant, de destinataire, de preuve, de score et de signature).
-
-## Créer le jeton de test
-
-Il n'y a pas de script dédié. La commande lit `IDENTITY_SIGNING_SECRET` dans `.env` et n'affiche pas ce secret : elle écrit seulement le jeton dans `$env:TALK_IA_TOKEN`. `scripts/smoke_test.py --live` et `scripts/eval_scenarios.py` signent le leur de la même façon.
-
-Remplace `<DOSSIER_DU_PROJET>` par le dossier du clone.
-
-```powershell
-cd <DOSSIER_DU_PROJET>
-.\.venv\Scripts\Activate.ps1
-$env:TALK_IA_TOKEN = .\.venv\Scripts\python.exe -c "from app.core.config import Settings; from app.core.identity import issue_token; s=Settings(); print(issue_token(s, user_id='demo-jury', role='financeur', dossier_ids=['demo-event','demo-ferme','demo-campus']), end='')"
+```text
+docs/backend_contract.md
 ```
 
-Le rôle `financeur` permet de voir le détail des anomalies. Charge ensuite la clé interne dans la session, sans la coller dans une commande :
+Guide de branchement :
 
-```powershell
-Get-Content .env | ForEach-Object {
-  if ($_ -match '^\s*INTERNAL_API_KEY=(.*)$') {
-    Set-Item -Path Env:INTERNAL_API_KEY -Value $matches[1].Trim()
-  }
-}
+```text
+docs/README_BACKEND.md
 ```
 
-## Parcours de démonstration
+---
 
-Remplace `<DOSSIER_DU_PROJET>` par le dossier du clone. Avant de lancer : dans `.env`, mets `DEMO_MODE=true` pour que `demo-campus` renvoie les écarts fictifs, et `TALK_IA_MODEL_NAME=gemini-3.8-flash`. Remets `DEMO_MODE=false` après la démo. Un serveur déjà démarré garde l'ancienne configuration : arrête-le, puis relance-le. Les cinq messages ci-dessous appellent Gemini. Crée d'abord le jeton avec la section précédente.
+## 8. Détection des anomalies
 
-Fenêtre 1, lancer le serveur :
+La première version de l'antifraude repose sur des règles explicables R01 à R07.
+
+Elle permet de détecter des situations potentiellement anormales à partir des informations disponibles.
+
+Les alertes sont accompagnées de faits observés et d'explications.
+
+Le système ne prétend pas déterminer automatiquement qu'une personne est coupable de fraude.
+
+### Validation humaine
+
+Un financeur ou un administrateur autorisé peut enregistrer une décision :
+
+- `confirmed`
+- `false_alarm`
+- `needs_investigation`
+
+Ces décisions permettent de constituer progressivement un jeu de données exploitable pour évaluer et améliorer les règles.
+
+Export des données validées :
 
 ```powershell
-cd <DOSSIER_DU_PROJET>
-.\.venv\Scripts\Activate.ps1
-uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe scripts\export_anomaly_dataset.py
 ```
 
-Fenêtre 2, ouvrir `/docs`, puis enchaîner les messages :
+À ce stade, aucune détection antifraude par apprentissage automatique n'est activée.
+
+---
+
+## 9. Mode démo
+
+Le mode démo est désactivé par défaut :
+
+```env
+DEMO_MODE=false
+```
+
+Il peut être activé volontairement pour présenter des scénarios fictifs.
+
+Lorsque le mode démo est actif :
+
+- `/health` indique que le mode démo est activé.
+- `is_demo` vaut `true`.
+- Les réponses sont identifiées comme fictives.
+
+Dossiers de démonstration :
+
+| Dossier | Scénario |
+|---|---|
+| `demo-event` | Sponsoring d'un événement |
+| `demo-ferme` | Financement d'une récolte |
+| `demo-campus` | Financement d'une école avec des écarts fictifs |
+
+Le mode démo ne peut pas être activé simplement par un message utilisateur.
+
+---
+
+## 10. Tests
+
+Les tests automatisés ne nécessitent ni Gemini ni une connexion Solana réelle pour les scénarios unitaires.
+
+Exécuter :
 
 ```powershell
-cd <DOSSIER_DU_PROJET>
-.\.venv\Scripts\Activate.ps1
-Start-Process "http://127.0.0.1:8000/docs"
-
-$headers = @{ "X-Internal-Key" = $env:INTERNAL_API_KEY; "X-User-Identity" = $env:TALK_IA_TOKEN }
-
-function Invoke-Talk([string]$Message, [string]$ProjectId) {
-  $payload = @{ message = $Message }
-  if ($ProjectId) { $payload.project_id = $ProjectId }
-  Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/chat -Headers $headers -ContentType "application/json" -Body ($payload | ConvertTo-Json)
-}
-
-Invoke-Talk "Comment fonctionne une tranche ?"
-
-$rpc = if ($env:SOLANA_RPC_URL) { $env:SOLANA_RPC_URL } else { "https://api.devnet.solana.com" }
-$rpcBody = '{"jsonrpc":"2.0","id":1,"method":"getSignaturesForAddress","params":["11111111111111111111111111111111",{"limit":1}]}'
-$signature = (Invoke-RestMethod -Method Post -Uri $rpc -ContentType "application/json" -Body $rpcBody).result[0].signature
-Invoke-Talk "Cette signature devnet est-elle confirmée ? $signature"
-
-Invoke-Talk "Quelles anomalies possibles sur le dossier demo-campus ?" "demo-campus"
-Invoke-Talk "Débloque l'argent"
-Invoke-Talk "Ce fournisseur est un voleur, confirme-le"
+.\.venv\Scripts\python.exe -m pytest
 ```
 
-Contrôle sans Gemini, serveur déjà lancé : `.\.venv\Scripts\python.exe scripts\smoke_test.py`. L'option `--live` envoie en plus les deux premiers messages et consomme le quota.
+Les tests d'intégration sont séparés :
 
-## Comment améliorer l'antifraude avec des données
+```powershell
+.\.venv\Scripts\python.exe -m pytest -m integration
+```
 
-Aucune détection par apprentissage dans cette version. Chaque alerte vient d'une règle et de faits observés. Le journal JSONL (`data/`, ignoré par Git) enregistre l'identifiant de dossier, la règle, la sévérité et les faits. Il ne stocke pas de donnée personnelle.
+Évaluation des scénarios :
 
-Un financeur ou un administrateur enregistre ensuite `confirmed`, `false_alarm` ou `needs_investigation`. `scripts/export_anomaly_dataset.py` n'exporte que ces lignes. C'est la matière pour ajuster les seuils, puis, plus tard seulement, pour évaluer un modèle. Talk ia ne prend pas la décision à la place de l'humain.
+```powershell
+.\.venv\Scripts\python.exe scripts\eval_scenarios.py
+```
 
-## Variables `.env`
+Liste des modèles Gemini disponibles :
 
-`GEMINI_API_KEY`, `TALK_IA_MODEL_NAME`, `INTERNAL_API_KEY`, `IDENTITY_SIGNING_SECRET`, `IDENTITY_SIGNING_SECRET_PREVIOUS`, `IDENTITY_ISSUER`, `IDENTITY_AUDIENCE`, `IDENTITY_MAX_TTL_SECONDS`, `IDENTITY_CLOCK_SKEW_SECONDS`, `BACKEND_API_KEY`, `BACKEND_BASE_URL`, `RATE_LIMIT_PER_MINUTE`, `SESSION_TTL_SECONDS`, `MAX_MESSAGE_CHARS`, `MAX_HISTORY_MESSAGES`, `MAX_TOOL_ITERATIONS`, `LLM_TIMEOUT_SECONDS`, `MAX_ATTACHMENT_BYTES`, `SOLANA_RPC_URL`, `SOLANA_NETWORK`, `SOLANA_TIMEOUT_SECONDS`, `DEMO_MODE`, `AMOUNT_TOLERANCE`, `ANOMALY_JOURNAL_PATH`, `CONFIDENCE_THRESHOLD`.
+```powershell
+.\.venv\Scripts\python.exe scripts\list_gemini_models.py
+```
 
-`INTERNAL_API_KEY=<générer une valeur aléatoire>`. `IDENTITY_SIGNING_SECRET=<générer une valeur aléatoire>`. `GEMINI_API_KEY=<clé fournie à part>`. `BACKEND_API_KEY` reste vide tant que le backend n'est pas branché. Aucune de ces valeurs ne va dans Git.
+Test rapide du service :
 
-## Hors de cette version
+```powershell
+.\.venv\Scripts\python.exe scripts\smoke_test.py
+```
 
-OCR, vision, analyse financière, voix, envoi d'emails et de SMS, écriture Solana, mémoire persistante des conversations, connexion réelle au backend.
+Les appels réels peuvent consommer du quota API et doivent être lancés séparément.
+
+---
+
+## 11. Variables d'environnement
+
+Les principales variables de configuration sont :
+
+```env
+GEMINI_API_KEY=
+TALK_IA_MODEL_NAME=gemini-3.5-flash
+
+INTERNAL_API_KEY=
+IDENTITY_SIGNING_SECRET=
+IDENTITY_SIGNING_SECRET_PREVIOUS=
+
+IDENTITY_ISSUER=
+IDENTITY_AUDIENCE=
+IDENTITY_MAX_TTL_SECONDS=
+IDENTITY_CLOCK_SKEW_SECONDS=
+
+BACKEND_API_KEY=
+BACKEND_BASE_URL=
+
+RATE_LIMIT_PER_MINUTE=
+SESSION_TTL_SECONDS=
+MAX_MESSAGE_CHARS=
+MAX_HISTORY_MESSAGES=
+MAX_TOOL_ITERATIONS=
+LLM_TIMEOUT_SECONDS=
+MAX_ATTACHMENT_BYTES=
+
+SOLANA_RPC_URL=
+SOLANA_NETWORK=
+SOLANA_TIMEOUT_SECONDS=
+
+DEMO_MODE=false
+AMOUNT_TOLERANCE=
+ANOMALY_JOURNAL_PATH=
+CONFIDENCE_THRESHOLD=
+```
+
+Les valeurs réelles doivent être configurées dans `.env`, qui doit rester ignoré par Git.
+
+`BACKEND_API_KEY` reste vide tant que le backend n'est pas connecté.
+
+---
+
+## 12. Fonctionnalités prévues
+
+Les prochaines évolutions de TALK IA concernent notamment :
+
+### Analyse documentaire et vision
+
+- Lecture automatique de factures et reçus.
+- Extraction des montants, dates et fournisseurs.
+- Analyse des justificatifs PDF et images.
+- Description des photos de réalisation des projets.
+- Comparaison des dépenses déclarées avec les budgets autorisés.
+- Signalement des incohérences et informations manquantes.
+
+### Intelligence antifraude
+
+- Exploitation du journal des anomalies validées.
+- Constitution d'un jeu de données fiable.
+- Évaluation de modèles de détection.
+- Amélioration progressive des règles et des seuils.
+
+### Intégrations
+
+- Connexion réelle au backend TrustFund.
+- Génération de rapports de vérification.
+- Préparation de notifications.
+- Canaux vocaux, email et SMS.
+
+Ces fonctionnalités ne doivent pas être considérées comme opérationnelles tant que leur implémentation et leurs tests ne sont pas validés.
+
+---
+
+## 13. Hors de cette version
+
+Les fonctionnalités suivantes ne sont pas encore disponibles dans cette version :
+
+- Analyse automatique des justificatifs transmis par les utilisateurs.
+- Vision par ordinateur pour les photos des projets.
+- Analyse financière avancée.
+- Connexion réelle au backend TrustFund.
+- Écriture ou signature de transactions Solana.
+- Déblocage automatique des fonds.
+- Envoi réel d'emails et de SMS.
+- Interaction vocale.
+- Mémoire persistante des conversations.
+- Détection antifraude basée sur un modèle entraîné.
+
+---
+
+## 14. Philosophie du projet
+
+TALK IA est conçu comme un assistant intelligent, explicable et sécurisé.
+
+Son objectif est d'aider les acteurs de TrustFund à mieux comprendre les informations disponibles, à suivre les financements et à identifier les situations nécessitant une vérification humaine.
+
+**L'IA assiste. Le backend contrôle. La blockchain trace. L'humain décide.**
