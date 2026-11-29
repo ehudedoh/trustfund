@@ -124,6 +124,17 @@ def analyze_proof(proof_id: UUID, *, force: bool = False) -> dict:
         actor_role="lia",
         metadata={"score": report["score"], "decision": decision, "gemini": report["gemini_used"]},
     )
+    try:
+        from app.services.talk_ia_service import emit_event
+
+        emit_event(
+            "proof_submitted",
+            project.id,
+            confidence_score=report["score"],
+            tranche_id=str(tranche.id),
+        )
+    except Exception:
+        pass
     return report
 
 

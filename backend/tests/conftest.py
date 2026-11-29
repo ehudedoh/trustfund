@@ -21,8 +21,12 @@ _SUPABASE_PATCH_TARGETS = (
     "app.services.audit_service.get_supabase_service",
     "app.services.proof_service.get_supabase_service",
     "app.services.lia_service.get_supabase_service",
+    "app.services.phone_auth_service.get_supabase_service",
     "app.services.solana_service.get_supabase_service",
     "app.services.transaction_service.get_supabase_service",
+    "app.services.dossier_service.get_supabase_service",
+    "app.services.notification_service.get_supabase_service",
+    "app.services.talk_ia_service.get_supabase_service",
 )
 
 
@@ -155,12 +159,36 @@ class FakeSupabase:
             "audit_logs",
             "proofs",
             "transactions",
+            "notifications",
         ):
             self.tables.setdefault(name, [])
         self.storage = FakeStorage()
+        self.auth = SimpleNamespace(admin=_FakeAuthAdmin(self))
 
     def table(self, name: str) -> FakeTable:
         return FakeTable(self.tables, name)
+
+
+class _FakeAuthAdmin:
+    def __init__(self, fake: FakeSupabase) -> None:
+        self.fake = fake
+
+    def create_user(self, attrs: dict) -> SimpleNamespace:
+        uid = uuid4()
+        meta = attrs.get("user_metadata") or {}
+        now = datetime.now(timezone.utc).isoformat()
+        self.fake.tables.setdefault("profiles", []).append(
+            {
+                "id": str(uid),
+                "full_name": meta.get("full_name") or "",
+                "phone": attrs.get("phone") or meta.get("phone"),
+                "role": meta.get("role") or "beneficiary",
+                "avatar_url": None,
+                "created_at": now,
+                "updated_at": now,
+            }
+        )
+        return SimpleNamespace(user=SimpleNamespace(id=uid))
 
 
 @pytest.fixture
@@ -177,7 +205,7 @@ def jwt_secret(monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("SOLANA_PROGRAM_ID", "")
     monkeypatch.setenv("LIA_PROVIDER", "gemini")
     monkeypatch.setenv("LIA_API_KEY", "test-not-a-real-gemini-key")
-    monkeypatch.setenv("LIA_MODEL", "gemini-2.0-flash")
+    monkeypatch.setenv("LIA_MODEL", "gemini-3.1-flash-lite")
     get_settings.cache_clear()
     yield TEST_JWT_SECRET
     get_settings.cache_clear()

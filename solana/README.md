@@ -22,22 +22,32 @@ Programme de décaissement conditionnel. L’autorité finale des transferts est
 
 Le mint USDC est passé en compte, pas gravé dans le programme. Configurer `SOLANA_USDC_MINT` dans `backend/.env`.
 
-## Déploiement (machine avec Anchor + Solana CLI)
+## CLI
+
+Le binaire Agave est souvent ici (à ajouter au PATH) :
 
 ```bash
-cd solana
-solana-keygen new -o target/deploy/trustfund-keypair.json
-# copier le pubkey dans programs/trustfund/src/lib.rs (declare_id!) et Anchor.toml
-anchor keys sync   # si disponible
-anchor build
-anchor deploy --provider.cluster devnet
+export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
+solana config set --url https://api.devnet.solana.com
 ```
 
-Program ID (keypair dans `keys/trustfund-keypair.json`) :
+Le Program ID doit être **exactement** (44 caractères, commence par `GHuR`) :
 
 `GHuRZavqTD3r1SbMsorweeP4xCaKPZ54YrLSYnib4Jpb`
 
-Copier dans `backend/.env` : `SOLANA_PROGRAM_ID=GHuRZavqTD3r1SbMsorweeP4xCaKPZ54YrLSYnib4Jpb`
+Une valeur tronquée parse encore en pubkey et pointe vers un autre compte.
+
+## Déploiement Devnet
+
+Le programme n’est pas sur Devnet tant que `GET /api/v1/blockchain/status` n’a pas `ready: true`.
+
+```bash
+export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
+chmod +x scripts/deploy-devnet.sh
+./scripts/deploy-devnet.sh
+```
+
+Cela crée `~/.config/solana/id.json` si besoin, demande un airdrop Devnet, compile avec `cargo-build-sbf`, et déploie l’ID déjà déclaré. Ne pas cibler mainnet.
 
 Générer une keypair Lia Devnet (ne jamais la committer si elle a des fonds) :
 

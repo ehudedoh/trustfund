@@ -19,6 +19,18 @@ def test_docs_are_available(client: TestClient) -> None:
     assert client.get("/redoc").status_code == 200
 
 
+def test_cors_allows_vite_origin(client: TestClient) -> None:
+    response = client.options(
+        "/health",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert response.status_code in {200, 204}
+    assert response.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+
 def test_unknown_route_uses_error_envelope(client: TestClient) -> None:
     response = client.get("/api/v1/does-not-exist")
     assert response.status_code == 404

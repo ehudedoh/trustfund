@@ -9,6 +9,7 @@ from app.schemas.blockchain import SignedTransactionRequest, WalletRequest, Wall
 from app.schemas.common import SuccessResponse
 from app.services.solana_service import (
     attest_score,
+    chain_status,
     prepare_approve,
     prepare_create_project,
     prepare_deposit,
@@ -20,6 +21,17 @@ from app.services.solana_service import (
 )
 
 router = APIRouter()
+
+
+@router.get("/status", response_model=SuccessResponse)
+def get_chain_status() -> SuccessResponse:
+    data = chain_status()
+    message = (
+        "Programme TrustFund exécutable sur le cluster."
+        if data["ready"]
+        else "Programme non prêt (non déployé, RPC ou Program ID)."
+    )
+    return SuccessResponse(data=data, message=message)
 
 
 @router.post("/projects/{project_id}/wallets", response_model=SuccessResponse)

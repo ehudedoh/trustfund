@@ -15,6 +15,10 @@ CATALOGUE_STATUSES = {
     ProjectStatus.ACTIVE,
     ProjectStatus.COMPLETED,
 }
+SPONSOR_VISIBLE = CATALOGUE_STATUSES | {
+    ProjectStatus.PENDING_REVIEW,
+    ProjectStatus.REJECTED,
+}
 LOCKED_STATUSES = {
     ProjectStatus.FUNDED,
     ProjectStatus.ACTIVE,
@@ -26,7 +30,10 @@ BENEFICIARY_EDITABLE = {ProjectStatus.DRAFT, ProjectStatus.PENDING_REVIEW}
 
 
 def _row(project: dict) -> ProjectOut:
-    return ProjectOut.model_validate(project)
+    data = dict(project)
+    if not data.get("ui_state"):
+        data["ui_state"] = {}
+    return ProjectOut.model_validate(data)
 
 
 def _not_found() -> AppError:
@@ -48,7 +55,32 @@ def can_view_project(user: CurrentUser, project: ProjectOut) -> bool:
         return True
     if project.sponsor_id == user.id:
         return True
-    return user.role == UserRole.SPONSOR and project.status in CATALOGUE_STATUSES
+    if user.role == UserRole.SPONSOR and project.status in SPONSOR_VISIBLE:
+        return True
+    if user.role == UserRole.SUPPLIER:
+        ui = project.ui_state or {}
+        if str(ui.get("fournisseurId") or "") == str(user.id):
+            return True
+        supplier_rows = (
+            get_supabase_service()
+            .table("suppliers")
+            .select("id")
+            .eq("profile_id", str(user.id))
+            .limit(1)
+            .execute()
+        ).data or []
+        if supplier_rows:
+            sid = str(supplier_rows[0]["id"])
+            links = (
+                get_supabase_service()
+                .table("project_suppliers")
+                .select("supplier_id")
+                .eq("project_id", str(project.id))
+                .execute()
+            ).data or []
+            if any(row.get("supplier_id") == sid for row in links):
+                return True
+    return False
 
 
 def get_project(project_id: UUID) -> ProjectOut:
@@ -82,14 +114,15 @@ def create_project(user: CurrentUser, payload: ProjectCreate) -> ProjectOut:
         "description": payload.description,
         "category": payload.category,
         "location_name": payload.location_name,
-        "latitude": payload.latitude,
-        "longitude": payload.longitude,
+        "latitude": payload.latitude if payload.latitude is not None else 6.1375,
+        "longitude": payload.longitude if payload.longitude is not None else 1.2123,
         "geofence_radius_m": payload.geofence_radius_m,
         "requested_amount": str(payload.requested_amount),
         "currency": payload.currency,
         "displayed_currency": payload.displayed_currency,
         "total_funded": "0",
         "status": ProjectStatus.DRAFT.value,
+        "ui_state": {},
     }
     result = get_supabase_service().table("projects").insert(row).execute()
     created = _row((result.data or [row])[0])
@@ -204,7 +237,17 @@ def _assert_can_change_status(
     current = project.status
     allowed = False
     if user.role == UserRole.BENEFICIARY and project.beneficiary_id == user.id:
-        allowed = current == ProjectStatus.DRAFT and new_status == ProjectStatus.PENDING_REVIEW
+        allowed = (
+            current == ProjectStatus.DRAFT and new_status == ProjectStatus.PENDING_REVIEW
+        ) or (
+            current
+            in {
+                ProjectStatus.APPROVED,
+                ProjectStatus.FUNDED,
+                ProjectStatus.ACTIVE,
+            }
+            and new_status == ProjectStatus.COMPLETED
+        )
     elif user.role == UserRole.ADMIN:
         allowed = (
             current in {ProjectStatus.DRAFT, ProjectStatus.PENDING_REVIEW}
@@ -217,7 +260,10 @@ def _assert_can_change_status(
         )
     elif user.role == UserRole.SPONSOR:
         allowed = (
-            project.sponsor_id == user.id
+            current == ProjectStatus.PENDING_REVIEW
+            and new_status in {ProjectStatus.APPROVED, ProjectStatus.REJECTED}
+        ) or (
+            (project.sponsor_id == user.id or project.sponsor_id is None)
             and current == ProjectStatus.APPROVED
             and new_status == ProjectStatus.CANCELLED
         )

@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Cercle">
+<rect width="64" height="64" rx="32" fill="#6D28D9"/>
+<path id="Coche" d="M18 32.5L27 41.5L46 22.5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+</svg>

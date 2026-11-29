@@ -42,6 +42,13 @@ class Settings(BaseSettings):
     lia_api_key: str = ""
     lia_model: str = ""
 
+    talk_ia_url: str = ""
+    talk_ia_internal_key: str = ""
+    backend_api_key: str = ""
+    identity_signing_secret: str = ""
+    identity_issuer: str = "trustfund-backend"
+    identity_audience: str = "talk-ia"
+
 
 @lru_cache
 def get_settings() -> Settings:

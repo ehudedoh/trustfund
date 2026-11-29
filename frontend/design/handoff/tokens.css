@@ -1,0 +1,72 @@
+:root {
+  --tf-page-bg: #F4F0FA;
+  --tf-bg-alt: #F5F3FF;
+  --tf-surface: #FFFFFF;
+  --tf-text: #111827;
+  --tf-text-muted: #4B5563;
+  --tf-border: #E5E7EB;
+  --tf-brand: #6D28D9;
+  --tf-brand-button: #6D28D9;
+  --tf-brand-dark: #4C1D95;
+  --tf-on-brand: #FFFFFF;
+  --tf-brand-soft: #EDE9FE;
+  --tf-role-soft: #EDE7FB;
+  --tf-input: #F2F2F2;
+  --tf-badge-positive-bg: #EDE7F6;
+  --tf-badge-positive-text: #5B21B6;
+  --tf-warning: #B45309;
+  --tf-danger: #B91C1C;
+  --tf-tab-inactive: #7C6F9B;
+  --tf-shadow-brand-20: #6D28D933;
+  --tf-radius-input: 16px; --tf-radius-card: 24px; --tf-radius-tabbar: 24px; --tf-radius-pill: 50px;
+  --tf-shadow-card: 0 4px 16px rgba(0,0,0,0.05);
+  --tf-shadow-button: 0 4px 10px var(--tf-shadow-brand-20);
+  --tf-margin: 20px; --tf-card-padding: 20px; --tf-grid: 8px;
+  --tf-tabbar-margin: 16px; --tf-tabbar-height: 64px;
+  --tf-font: 'Inter', system-ui, sans-serif; --tf-font-logo: 'Outfit', var(--tf-font);
+}
+@media (max-width: 400px) { :root { --tf-margin: 16px; } }
+:root.dark {
+  --tf-page-bg: #0F0A1A;
+  --tf-bg-alt: #0F0A1A;
+  --tf-surface: #1C1529;
+  --tf-text: #F9FAFB;
+  --tf-text-muted: #D1D5DB;
+  --tf-border: #3F3358;
+  --tf-brand: #A78BFA;
+  --tf-accent: #8B5CF6;
+  --tf-brand-button: #7C3AED;
+  --tf-on-brand: #FFFFFF;
+  --tf-brand-soft: #2A1848;
+  --tf-role-soft: #2A1848;
+  --tf-input: #2A1848;
+  --tf-badge-positive-bg: #2A1848;
+  --tf-badge-positive-text: #C4B5FD;
+  --tf-warning: #FBBF24;
+  --tf-danger: #F87171;
+  --tf-tab-inactive: #A99BC9;
+  --tf-shadow-brand-20: #7C3AED33;
+}
+@media (prefers-color-scheme: dark) { :root:not(.light) {
+  --tf-page-bg: #0F0A1A;
+  --tf-bg-alt: #0F0A1A;
+  --tf-surface: #1C1529;
+  --tf-text: #F9FAFB;
+  --tf-text-muted: #D1D5DB;
+  --tf-border: #3F3358;
+  --tf-brand: #A78BFA;
+  --tf-accent: #8B5CF6;
+  --tf-brand-button: #7C3AED;
+  --tf-on-brand: #FFFFFF;
+  --tf-brand-soft: #2A1848;
+  --tf-role-soft: #2A1848;
+  --tf-input: #2A1848;
+  --tf-badge-positive-bg: #2A1848;
+  --tf-badge-positive-text: #C4B5FD;
+  --tf-warning: #FBBF24;
+  --tf-danger: #F87171;
+  --tf-tab-inactive: #A99BC9;
+  --tf-shadow-brand-20: #7C3AED33;
+} }
+body { font-family: var(--tf-font); background: var(--tf-page-bg); color: var(--tf-text); }
+.tf-amount { font-variant-numeric: tabular-nums; }

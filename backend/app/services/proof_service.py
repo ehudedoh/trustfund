@@ -8,7 +8,7 @@ from app.schemas.auth import CurrentUser
 from app.schemas.proof import ProofOut, ProofReview
 from app.services.audit_service import record_audit
 from app.services.lia_service import start_analysis
-from app.services.project_service import get_project, get_visible_project
+from app.services.project_service import can_view_project, get_project, get_visible_project
 from app.services.supabase_client import get_supabase_service
 from app.services.tranche_service import get_tranche, get_tranche_by_id
 from app.utils.geo import is_within_geofence
@@ -53,12 +53,14 @@ def submit_proof(
     capture_source: str,
     device_id: str | None,
 ) -> tuple[ProofOut, list[str]]:
-    if user.role != UserRole.BENEFICIARY:
+    if user.role not in {UserRole.BENEFICIARY, UserRole.SUPPLIER}:
         raise _forbidden()
 
     tranche = get_tranche_by_id(tranche_id)
     project = get_project(tranche.project_id)
-    if project.beneficiary_id != user.id:
+    if user.role == UserRole.BENEFICIARY and project.beneficiary_id != user.id:
+        raise _forbidden()
+    if user.role == UserRole.SUPPLIER and not can_view_project(user, project):
         raise _forbidden()
     if project.status in _BLOCKED_PROJECT_STATUSES:
         raise AppError(
@@ -211,6 +213,28 @@ def get_visible_proof(proof_id: UUID, user: CurrentUser) -> ProofOut:
     tranche = get_tranche_by_id(proof.tranche_id)
     get_visible_project(tranche.project_id, user)
     return proof
+
+
+def list_proofs_for_project(project_id: UUID, user: CurrentUser) -> list[ProofOut]:
+    get_visible_project(project_id, user)
+    tranches = (
+        get_supabase_service()
+        .table("tranches")
+        .select("id")
+        .eq("project_id", str(project_id))
+        .execute()
+    ).data or []
+    items: list[ProofOut] = []
+    for tranche in tranches:
+        rows = (
+            get_supabase_service()
+            .table("proofs")
+            .select("*")
+            .eq("tranche_id", str(tranche["id"]))
+            .execute()
+        ).data or []
+        items.extend(_row(raw) for raw in rows)
+    return items
 
 
 def list_proofs_for_tranche(tranche_id: UUID, user: CurrentUser) -> list[ProofOut]:

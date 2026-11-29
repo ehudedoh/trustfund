@@ -12,6 +12,8 @@ class ProfileOut(BaseModel):
     id: UUID
     full_name: str
     phone: str | None = None
+    email: str | None = None
+    google_id: str | None = None
     role: UserRole
     avatar_url: str | None = None
     created_at: datetime

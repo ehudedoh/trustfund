@@ -10,7 +10,7 @@ API REST FastAPI pour le MVP TrustFund (Dev3pack Global Solana Hackathon 2026).
 - Phase 4 : projets, fournisseurs, liste blanche, tranches. Le financement prépare le métier, sans succès Solana simulé.
 - Phase 5 : preuves (upload, SHA-256, hash perceptuel 8×8 via Pillow, géofence déclarée, Storage privé).
 - Solana : programme Anchor dans `solana/` + routes `/api/v1/blockchain/*`. Aucun succès on-chain n’est simulé.
-- Phase 6 : Lia (Gemini `gemini-2.0-flash` pour reçu/contexte/image + règles lieu/temps). Score ≥80 éligible, 50–79 revue, <50 ou flag bloquant = rejeté. Pas de score visuel inventé si Gemini échoue.
+- Phase 6 : Lia (Gemini `gemini-3.1-flash-lite` pour reçu/contexte/image + règles lieu/temps). Score ≥80 éligible, 50–79 revue, <50 ou flag bloquant = rejeté. Pas de score visuel inventé si Gemini échoue.
 
 ## Supabase (phase 2)
 
@@ -56,6 +56,8 @@ Depuis le dossier `backend/` :
 ```bash
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
+
+Le frontend (PWA, `origin/michel` copié ici) : `cd frontend && npm install && npm run dev` (port 5173). CORS autorise `FRONTEND_URL` et `127.0.0.1`.
 
 - Santé : http://localhost:8000/health
 - Swagger : http://localhost:8000/docs

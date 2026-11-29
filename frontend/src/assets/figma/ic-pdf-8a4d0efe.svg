@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="ic/pdf" clip-path="url(#clip0_0_11)">
+<path id="Vector" d="M28 0H12C5.37258 0 0 5.37258 0 12V28C0 34.6274 5.37258 40 12 40H28C34.6274 40 40 34.6274 40 28V12C40 5.37258 34.6274 0 28 0Z" fill="#FDE8E8"/>
+<path id="Vector_2" d="M14 10H23L29 16V30C29 30.5304 28.7893 31.0391 28.4142 31.4142C28.0391 31.7893 27.5304 32 27 32H14C13.4696 32 12.9609 31.7893 12.5858 31.4142C12.2107 31.0391 12 30.5304 12 30V12C12 11.4696 12.2107 10.9609 12.5858 10.5858C12.9609 10.2107 13.4696 10 14 10Z" fill="white" stroke-width="1.6" stroke="#B42318"/>
+<path id="Vector_3" d="M23 10V16H29" stroke-width="1.6" stroke="#B42318"/>
+<path id="Vector_4" d="M23.5 21H16.5C15.6716 21 15 21.6716 15 22.5V24.5C15 25.3284 15.6716 26 16.5 26H23.5C24.3284 26 25 25.3284 25 24.5V22.5C25 21.6716 24.3284 21 23.5 21Z" fill="#B42318"/>
+</g>
+<defs>
+<clipPath id="clip0_0_11">
+<rect width="40" height="40" fill="white"/>
+</clipPath>
+</defs>
+</svg>

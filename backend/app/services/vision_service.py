@@ -87,7 +87,7 @@ def analyze_proof_image(
     if not key or key in {"unused", "YOUR_GEMINI_API_KEY"}:
         return _unavailable("Clé API Gemini absente. Aucun score visuel inventé.")
 
-    model = (settings.lia_model or "gemini-2.0-flash").strip()
+    model = (settings.lia_model or "gemini-3.1-flash-lite").strip()
     prompt = _PROMPT.format(context=json.dumps(context, ensure_ascii=False, default=str))
 
     try:
@@ -97,7 +97,7 @@ def analyze_proof_image(
         return _unavailable("Le paquet google-genai n'est pas installé.")
 
     try:
-        client = genai.Client(api_key=key)
+        client = genai.Client(api_key=key, http_options={"timeout": 45_000})
         response = client.models.generate_content(
             model=model,
             contents=[

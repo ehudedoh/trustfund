@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 
 from app.core.dependencies import get_current_user, require_role
 from app.models.enums import UserRole
@@ -11,6 +11,7 @@ from app.schemas.proof import ProofReview
 from app.services.proof_service import (
     get_proof_report,
     get_visible_proof,
+    list_proofs_for_project,
     review_proof,
     submit_proof,
 )
@@ -20,7 +21,7 @@ router = APIRouter()
 
 @router.post("", response_model=SuccessResponse, status_code=202)
 async def post_proof(
-    user: CurrentUser = Depends(require_role(UserRole.BENEFICIARY)),
+    user: CurrentUser = Depends(require_role(UserRole.BENEFICIARY, UserRole.SUPPLIER)),
     tranche_id: UUID = Form(),
     latitude: float = Form(),
     longitude: float = Form(),
@@ -49,6 +50,20 @@ async def post_proof(
         },
         message="Preuve reçue et envoyée en vérification.",
     )
+
+
+@router.get("", response_model=SuccessResponse)
+def get_proofs(
+    project_id: UUID = Query(),
+    user: CurrentUser = Depends(get_current_user),
+) -> SuccessResponse:
+    items = list_proofs_for_project(project_id, user)
+    data = []
+    for proof in items:
+        row = proof.model_dump(mode="json")
+        row.pop("storage_path", None)
+        data.append(row)
+    return SuccessResponse(data={"items": data}, message="Preuves récupérées.")
 
 
 @router.get("/{proof_id}", response_model=SuccessResponse)

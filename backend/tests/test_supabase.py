@@ -29,6 +29,9 @@ def test_migration_files_exist() -> None:
         "20261127_02_rls.sql",
         "20261127_03_storage.sql",
         "20261128_04_transaction_types.sql",
+        "20261128_05_profile_pin.sql",
+        "20261128_06_dossier_ui_state.sql",
+        "20261128_07_profile_email_google.sql",
     ]
 
 

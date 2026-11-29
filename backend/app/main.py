@@ -13,6 +13,19 @@ from app.schemas.common import ErrorBody, ErrorResponse, HealthResponse
 settings = get_settings()
 configure_logging(settings.app_debug)
 
+
+def _cors_origins() -> list[str]:
+    raw = (settings.frontend_url or "http://localhost:5173").strip()
+    origins = [item.strip() for item in raw.split(",") if item.strip()]
+    extras: list[str] = []
+    for origin in origins:
+        if "://localhost" in origin:
+            extras.append(origin.replace("://localhost", "://127.0.0.1", 1))
+        if "://127.0.0.1" in origin:
+            extras.append(origin.replace("://127.0.0.1", "://localhost", 1))
+    return list(dict.fromkeys(origins + extras))
+
+
 app = FastAPI(
     title=settings.app_name,
     version="0.1.0",
@@ -24,7 +37,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_url],
+    allow_origins=_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

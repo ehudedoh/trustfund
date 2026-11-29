@@ -78,11 +78,47 @@ def require_program() -> tuple[Pubkey, Pubkey]:
             "Program ID ou mint USDC manquant. Déployez le programme et configurez .env."
         )
     try:
-        return Pubkey.from_string(settings.solana_program_id), Pubkey.from_string(
-            settings.solana_usdc_mint
-        )
+        program = Pubkey.from_string(settings.solana_program_id.strip())
+        mint = Pubkey.from_string(settings.solana_usdc_mint.strip())
     except ValueError as exc:
         raise _chain_unavailable("Program ID ou mint USDC invalide.") from exc
+    try:
+        account = get_rpc_client().get_account_info(program).value
+    except Exception as exc:
+        raise _chain_unavailable("RPC Solana indisponible.") from exc
+    if account is None or not account.executable:
+        raise _chain_unavailable(
+            "Le programme TrustFund n'est pas déployé sur ce cluster "
+            "(compte introuvable ou non exécutable)."
+        )
+    return program, mint
+
+
+def chain_status() -> dict:
+    settings = get_settings()
+    program_id = (settings.solana_program_id or "").strip()
+    mint = (settings.solana_usdc_mint or "").strip()
+    deployed = False
+    executable = False
+    error = None
+    if program_id:
+        try:
+            program = Pubkey.from_string(program_id)
+            account = get_rpc_client().get_account_info(program).value
+            deployed = account is not None
+            executable = bool(account and account.executable)
+        except Exception as exc:
+            error = str(exc)
+    return {
+        "cluster": settings.solana_network,
+        "rpc": settings.solana_rpc_url,
+        "program_id": program_id or None,
+        "usdc_mint": mint or None,
+        "deployed": deployed,
+        "executable": executable,
+        "ready": executable,
+        "error": error,
+    }
 
 
 def get_rpc_client() -> Client:

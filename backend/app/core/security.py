@@ -1,6 +1,8 @@
 """JWT verification. Identity comes only from a verified token, never from the body."""
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
+from uuid import UUID
 
 import jwt
 from jwt import InvalidTokenError, PyJWKClient
@@ -65,3 +67,24 @@ def decode_access_token(token: str) -> dict[str, Any]:
         raise _unauthenticated() from exc
 
     raise _unauthenticated("Algorithme de signature non supporté.")
+
+
+def issue_access_token(user_id: UUID, email: str | None = None) -> str:
+    """HS256 token compatible with decode_access_token (same secret as Supabase)."""
+    settings = get_settings()
+    if not settings.supabase_jwt_secret:
+        raise AppError(
+            code="AUTH_NOT_CONFIGURED",
+            message="La signature JWT n'est pas configurée sur le serveur.",
+            status_code=503,
+        )
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": str(user_id),
+        "aud": settings.supabase_jwt_audience or "authenticated",
+        "role": "authenticated",
+        "email": email or "",
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(hours=12)).timestamp()),
+    }
+    return jwt.encode(payload, settings.supabase_jwt_secret, algorithm="HS256")

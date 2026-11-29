@@ -11,6 +11,14 @@ from app.services.auth_service import authenticate_bearer
 _bearer = HTTPBearer(auto_error=False)
 
 
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+) -> CurrentUser | None:
+    if credentials is None or not credentials.credentials:
+        return None
+    return authenticate_bearer(credentials.credentials)
+
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
 ) -> CurrentUser:

@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="300" height="110" viewBox="0 0 300 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Courbe &#194;&#183; portefeuille (juin &#226;&#134;&#146; nov.)" clip-path="url(#clip0_0_9)">
+<path id="Vector" d="M0 100H300M0 66H300M0 33H300" stroke="#ECECF1"/>
+<path id="Vector_2" d="M4 86L62 74L120 80L178 52L236 30L296 18" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#6D28D9"/>
+<path id="Vector_3" d="M296 23C298.761 23 301 20.7614 301 18C301 15.2386 298.761 13 296 13C293.239 13 291 15.2386 291 18C291 20.7614 293.239 23 296 23Z" fill="#6D28D9"/>
+<path id="Vector_4" d="M296 27C300.971 27 305 22.9706 305 18C305 13.0294 300.971 9 296 9C291.029 9 287 13.0294 287 18C287 22.9706 291.029 27 296 27Z" fill="#6D28D9"/>
+</g>
+<defs>
+<clipPath id="clip0_0_9">
+<rect width="300" height="110" fill="white"/>
+</clipPath>
+</defs>
+</svg>

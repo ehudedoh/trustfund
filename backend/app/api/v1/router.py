@@ -4,7 +4,9 @@ from app.api.v1.endpoints import (
     admin,
     auth,
     blockchain,
+    dossiers,
     lia,
+    notifications,
     profiles,
     projects,
     proofs,
@@ -16,6 +18,8 @@ from app.api.v1.endpoints import (
 api_router = APIRouter()
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
 api_router.include_router(profiles.router, prefix="/profiles", tags=["profiles"])
+api_router.include_router(dossiers.router, prefix="/dossiers", tags=["dossiers"])
+api_router.include_router(notifications.router, prefix="/notifications", tags=["notifications"])
 api_router.include_router(projects.router, prefix="/projects", tags=["projects"])
 api_router.include_router(suppliers.router, prefix="/suppliers", tags=["suppliers"])
 api_router.include_router(tranches.router, prefix="/tranches", tags=["tranches"])

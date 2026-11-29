@@ -29,6 +29,14 @@ def test_usdc_amount_conversion() -> None:
     assert encode_deposit(1_000_000)[8:] == (1_000_000).to_bytes(8, "little")
 
 
+def test_blockchain_status_reports_cluster(client, domain) -> None:
+    response = client.get("/api/v1/blockchain/status")
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["cluster"] == "devnet"
+    assert data["ready"] is False
+
+
 def test_blockchain_create_requires_program_config(client, domain) -> None:
     headers = auth_header(domain.beneficiary, domain.secret)
     project_id = client.post(

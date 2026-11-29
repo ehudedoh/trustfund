@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -14,8 +15,8 @@ class ProjectCreate(BaseModel):
     description: str = Field(min_length=1, max_length=4000)
     category: str = Field(min_length=1, max_length=100)
     location_name: str = Field(min_length=1, max_length=200)
-    latitude: float = Field(ge=-90, le=90)
-    longitude: float = Field(ge=-180, le=180)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
     geofence_radius_m: int = Field(default=200, gt=0, le=5000)
     requested_amount: Decimal = Field(gt=0, max_digits=20, decimal_places=6)
     currency: str = Field(default="USDC", max_length=10)
@@ -57,6 +58,7 @@ class ProjectOut(BaseModel):
     total_funded: Decimal
     status: ProjectStatus
     solana_project_pda: str | None = None
+    ui_state: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime
 
