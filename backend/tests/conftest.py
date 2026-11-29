@@ -27,6 +27,7 @@ _SUPABASE_PATCH_TARGETS = (
     "app.services.dossier_service.get_supabase_service",
     "app.services.notification_service.get_supabase_service",
     "app.services.talk_ia_service.get_supabase_service",
+    "app.services.elevenlabs_service.get_supabase_service",
 )
 
 
@@ -129,6 +130,11 @@ class FakeStorageBucket:
         for path in paths:
             self.objects.pop(f"{self.bucket}/{path}", None)
         return {"removed": paths}
+
+    def create_signed_url(self, path: str, expires_in: int):
+        return {
+            "signedUrl": f"https://signed.local/{self.bucket}/{path}?exp={expires_in}"
+        }
 
 
 class FakeStorage:

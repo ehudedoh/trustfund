@@ -11,6 +11,7 @@ API REST FastAPI pour le MVP TrustFund (Dev3pack Global Solana Hackathon 2026).
 - Phase 5 : preuves (upload, SHA-256, hash perceptuel 8×8 via Pillow, géofence déclarée, Storage privé).
 - Solana : programme Anchor dans `solana/` + routes `/api/v1/blockchain/*`. Aucun succès on-chain n’est simulé.
 - Phase 6 : Lia (Gemini `gemini-3.1-flash-lite` pour reçu/contexte/image + règles lieu/temps). Score ≥80 éligible, 50–79 revue, <50 ou flag bloquant = rejeté. Pas de score visuel inventé si Gemini échoue.
+- Phase 8 : ElevenLabs (`POST/GET /api/v1/transactions/{id}/audio`). Résumé vocal uniquement si la transaction est confirmée ; MP3 privé réutilisé ; 503 + transcript si la clé ou l’API manque. Pas de faux fichier audio.
 
 ## Supabase (phase 2)
 
