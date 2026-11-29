@@ -55,9 +55,12 @@ class GeminiProvider(LLMProvider):
                 disable=True
             )
         try:
+            contents = _contents(request.messages)
+            if request.attachments:
+                contents = _with_attachments(contents, request.attachments)
             response = await client.aio.models.generate_content(
                 model=self.model,
-                contents=_contents(request.messages),
+                contents=contents,
                 config=types.GenerateContentConfig(**config_kwargs),
             )
         except LLMError:
@@ -66,6 +69,21 @@ class GeminiProvider(LLMProvider):
             logger.warning("llm_error type=%s", type(exc).__name__)
             raise map_provider_exception(exc) from None
         return _parse(response, self.model)
+
+
+def _with_attachments(contents: list, attachments) -> list:
+    """Ajoute les pièces jointes comme octets réels dans un message utilisateur.
+
+    Le cœur a déjà validé le type MIME, la taille et le format. Aucune URL
+    arbitraire n'est transmise au fournisseur.
+    """
+    from google.genai import types
+
+    parts = [
+        types.Part.from_bytes(data=item.data, mime_type=item.mime_type)
+        for item in attachments
+    ]
+    return [*contents, types.Content(role="user", parts=parts)]
 
 
 def _contents(messages: list[LLMMessage]) -> list:

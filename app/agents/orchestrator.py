@@ -2,9 +2,11 @@
 
 from app.agents.antifraud import AntifraudAgent
 from app.agents.conversational import ConversationalAgent
+from app.agents.document import DocumentAgent
+from app.agents.financial import FinancialAgent
 from app.agents.intents import detect_intent
 from app.agents.registry import AgentRegistry
-from app.agents.stubs import document_agent, financial_agent, vision_agent
+from app.agents.vision import VisionAgent
 from app.core.config import Settings
 from app.core.text import fold, redact_secrets, review_required, sanitize_reply
 from app.schemas.agents import AgentRequest, AgentResult
@@ -40,9 +42,11 @@ class OrchestratorAgent:
     def _finish(self, request: AgentRequest, result: AgentResult) -> AgentResult:
         settings: Settings = self.conversational.services.settings
         reply = sanitize_reply(result.reply)
-        if request.attachments and _claims_content(reply):
+        # Les agents documentaire et vision sont les seuls à analyser réellement
+        # le contenu d'une pièce jointe. Pour les autres, on ne commente pas.
+        if request.attachments and result.agent_name not in {"document", "vision"} and _claims_content(reply):
             reply = ""
-        if request.attachments:
+        if request.attachments and result.agent_name not in {"document", "vision"}:
             reply = _ATTACHMENT + reply
         reply = redact_secrets(
             reply,
@@ -78,8 +82,6 @@ def _guard_missing_facts(request: AgentRequest, result: AgentResult, reply: str)
 
 
 def _claims_content(reply: str) -> bool:
-    from app.core.text import fold
-
     text = fold(reply)
     return any(hint in text for hint in _CONTENT_CLAIM)
 
@@ -91,9 +93,9 @@ def build_orchestrator(llm, services) -> OrchestratorAgent:
         [
             conversational,
             antifraud,
-            document_agent(),
-            vision_agent(),
-            financial_agent(),
+            DocumentAgent(llm, services),
+            VisionAgent(llm, services),
+            FinancialAgent(llm, services),
         ]
     )
     return OrchestratorAgent(conversational, antifraud, registry)

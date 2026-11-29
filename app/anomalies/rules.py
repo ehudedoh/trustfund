@@ -16,6 +16,12 @@ RULE_IDS = (
     "R07_payment_with_low_score",
 )
 
+EXTENDED_RULE_IDS = (
+    "R08_document_inconsistency",
+    "R09_document_duplicate",
+    "R10_financial_variance",
+)
+
 DISCLAIMER = (
     "Ce rapport signale des anomalies possibles à partir de règles fixes. "
     "Il n'établit aucune certitude et ne remplace pas une vérification humaine."
@@ -41,6 +47,9 @@ class RuleContext(BaseModel):
     amount_tolerance: Decimal = Decimal("0.01")
     confidence_threshold: float = 80
     chain_skip_reason: str | None = None
+    document_inconsistencies: list[str] | None = None
+    document_duplicate_of: str | None = None
+    budget_variance: Decimal | None = None
 
 
 class AnomalyHit(BaseModel):
@@ -81,6 +90,9 @@ def evaluate(ctx: RuleContext) -> AnomalyReport:
     _rule_proof(ctx, hits, skipped)
     _rule_dates(ctx, hits, skipped)
     _rule_score(ctx, hits, skipped)
+    _rule_document_inconsistency(ctx, hits)
+    _rule_document_duplicate(ctx, hits)
+    _rule_financial_variance(ctx, hits)
     return _report(ctx, hits, skipped)
 
 
@@ -271,5 +283,54 @@ def _rule_score(ctx: RuleContext, hits: list[AnomalyHit], skipped: list[RuleSkip
             {
                 "confidence_score": ctx.confidence_score,
                 "threshold": ctx.confidence_threshold,
+            },
+        )
+
+
+def _rule_document_inconsistency(ctx: RuleContext, hits: list[AnomalyHit]) -> None:
+    if not ctx.document_inconsistencies:
+        return
+    _hit(
+        hits,
+        "R08_document_inconsistency",
+        "medium",
+        (
+            "Anomalie possible : des incohérences ont été relevées dans les justificatifs "
+            "analysés. Vérification humaine recommandée."
+        ),
+        {"inconsistencies": ctx.document_inconsistencies},
+    )
+
+
+def _rule_document_duplicate(ctx: RuleContext, hits: list[AnomalyHit]) -> None:
+    if not ctx.document_duplicate_of:
+        return
+    _hit(
+        hits,
+        "R09_document_duplicate",
+        "high",
+        (
+            f"Anomalie possible : un justificatif pourrait être un doublon de "
+            f"{ctx.document_duplicate_of}. Vérification humaine recommandée."
+        ),
+        {"duplicate_of": ctx.document_duplicate_of},
+    )
+
+
+def _rule_financial_variance(ctx: RuleContext, hits: list[AnomalyHit]) -> None:
+    if ctx.budget_variance is None:
+        return
+    if abs(ctx.budget_variance) > ctx.amount_tolerance:
+        _hit(
+            hits,
+            "R10_financial_variance",
+            "medium",
+            (
+                f"Anomalie possible : écart budgétaire détecté ({ctx.budget_variance}) "
+                f"au-delà de la tolérance ({ctx.amount_tolerance}). Vérification humaine recommandée."
+            ),
+            {
+                "budget_variance": str(ctx.budget_variance),
+                "tolerance": str(ctx.amount_tolerance),
             },
         )

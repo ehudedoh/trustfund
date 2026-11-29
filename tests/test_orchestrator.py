@@ -11,7 +11,7 @@ def test_routes_to_conversational(client, auth):
     assert response.json()["agent_used"] == "conversational"
 
 
-def test_disabled_document_agent_is_honest(client, auth):
+def test_document_agent_without_attachment_asks_for_one(client, auth):
     response = client.post(
         "/api/v1/chat",
         json={"message": "Analyse cette facture s'il te plaît"},
@@ -19,11 +19,11 @@ def test_disabled_document_agent_is_honest(client, auth):
     )
     body = response.json()
     assert body["agent_used"] == "document"
-    assert "pas encore disponible" in body["reply"]
+    assert "pièce jointe" in body["reply"]
     assert body["requires_human_review"] is True
 
 
-def test_disabled_vision_and_financial(client, auth):
+def test_vision_and_financial_agents_are_active(client, auth):
     photo = client.post(
         "/api/v1/chat",
         json={"message": "Analyse cette photo du chantier"},
@@ -36,5 +36,5 @@ def test_disabled_vision_and_financial(client, auth):
     )
     assert photo.json()["agent_used"] == "vision"
     assert budget.json()["agent_used"] == "financial"
-    assert "pas encore disponible" in photo.json()["reply"]
-    assert "pas encore disponible" in budget.json()["reply"]
+    assert "image" in photo.json()["reply"].lower()
+    assert "identifiant du dossier" in budget.json()["reply"].lower()

@@ -13,6 +13,7 @@ from app.channels.base import TextChatChannel
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging, install_secret_filter
 from app.core.security import RateLimiter
+from app.documents.fetcher import build_document_fetcher
 from app.llm import build_llm
 from app.services.memory import MemoryService
 from app.services.sessions import MemorySessionStore
@@ -31,6 +32,7 @@ class Services:
     limiter: RateLimiter
     orchestrator: object
     text_channel: TextChatChannel
+    document_fetcher: object
 
 
 def create_app(
@@ -40,6 +42,7 @@ def create_app(
     journal=None,
     backend=None,
     sessions: MemorySessionStore | None = None,
+    document_fetcher=None,
 ) -> FastAPI:
     configure_logging()
     settings = settings or get_settings()
@@ -72,6 +75,7 @@ def create_app(
         limiter=RateLimiter(settings.rate_limit_per_minute),
         orchestrator=None,
         text_channel=TextChatChannel(),
+        document_fetcher=document_fetcher or build_document_fetcher(settings),
     )
     services.orchestrator = build_orchestrator(llm, services)
     app = FastAPI(

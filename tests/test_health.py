@@ -12,6 +12,6 @@ def test_health_lists_agents_and_demo_off(client):
     assert active["orchestrator"] is True
     assert active["conversational"] is True
     assert active["antifraud"] is True
-    assert active["document"] is False
-    assert active["vision"] is False
-    assert active["financial"] is False
+    assert active["document"] is True
+    assert active["vision"] is True
+    assert active["financial"] is True

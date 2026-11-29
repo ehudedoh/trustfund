@@ -1,0 +1,49 @@
+{
+  "note": "Données synthétiques uniquement (is_synthetic=True). Baseline déterministe detect_intent.",
+  "manifest": {
+    "version": "0.1.0-synthetic",
+    "agent": "intent",
+    "is_synthetic": true,
+    "total_records": 10,
+    "duplicates_removed": 0,
+    "pii_redacted_count": 0,
+    "splits": {
+      "train": 7,
+      "val": 2,
+      "test": 1
+    },
+    "dataset_sha256": "24536e39e732bac8f8d91f96e1c229a5d951e587878d6fa465db2fc242699485"
+  },
+  "baseline_metrics": {
+    "count": 10,
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "per_class": {
+      "antifraud": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "conversational": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "document": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "financial": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "vision": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    }
+  }
+}

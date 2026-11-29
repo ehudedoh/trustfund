@@ -6,7 +6,7 @@ from app.core.text import fold
 def detect_intent(message: str, attachments: list | None = None) -> str:
     """Retourne le nom de l'agent spécialisé. L'utilisateur ne le voit pas comme interlocuteur."""
     text = fold(message)
-    asks = any(word in text for word in ("analys", "examine", "decris", "scanne", "scanner"))
+    asks = any(word in text for word in ("analys", "examine", "decris", "scanne", "scanner", "verifi"))
     image = any(word in text for word in ("photo", "image", "visuel"))
     document = any(word in text for word in ("document", "facture", "recu", "justificatif", "ocr"))
     if attachments:

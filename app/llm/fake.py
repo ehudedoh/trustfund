@@ -10,10 +10,13 @@ class FakeLLMProvider(LLMProvider):
     def __init__(self, script: list | None = None, model: str = "fake-model") -> None:
         self.script = list(script or [])
         self.calls: list[LLMRequest] = []
+        self.attachment_calls: list[list] = []
         self.model = model
 
     async def generate(self, request: LLMRequest) -> LLMResponse:
         self.calls.append(request)
+        if request.attachments:
+            self.attachment_calls.append(request.attachments)
         if self.script:
             item = self.script.pop(0)
             if isinstance(item, LLMError):

@@ -147,3 +147,18 @@ def test_report_has_no_accusation_vocabulary():
     assert "vérification humaine" in text
     assert report.requires_human_review is True
     assert "vérification humaine" in report.disclaimer.lower()
+
+
+def test_extended_document_and_financial_rules():
+    report = evaluate(
+        _ctx(
+            document_inconsistencies=["anomalie possible : total incorrect"],
+            document_duplicate_of="facture_01.pdf",
+            budget_variance=Decimal("150.00"),
+        )
+    )
+    hit_ids = {item.rule_id for item in report.possible_anomalies}
+    assert "R08_document_inconsistency" in hit_ids
+    assert "R09_document_duplicate" in hit_ids
+    assert "R10_financial_variance" in hit_ids
+    assert report.requires_human_review is True

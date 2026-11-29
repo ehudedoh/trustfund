@@ -162,7 +162,10 @@ def build_registry(ctx: ToolContext) -> ToolRegistry:
                 return denied
         return {
             "status": "not_available",
-            "message": "L'analyse des reçus n'est pas encore disponible.",
+            "message": (
+                "L'analyse d'un justificatif passe par l'agent documentaire. "
+                "Déposez la pièce jointe et demandez son analyse."
+            ),
         }
 
     async def compare(args: ProjectArgs) -> dict:

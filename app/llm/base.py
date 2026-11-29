@@ -23,10 +23,23 @@ class LLMMessage(BaseModel):
     tool_name: str | None = None
 
 
+class LLMAttachment(BaseModel):
+    """Contenu binaire d'une pièce jointe, déjà récupéré et validé par le cœur.
+
+    Le cœur ne transmet jamais une URL arbitraire au fournisseur : il fournit
+    les octets et le type MIME réel. Le fournisseur les envoie au modèle.
+    """
+
+    name: str
+    mime_type: str
+    data: bytes
+
+
 class LLMRequest(BaseModel):
     system: str
     messages: list[LLMMessage]
     tools: list[ToolSpec] = Field(default_factory=list)
+    attachments: list[LLMAttachment] = Field(default_factory=list)
 
 
 class LLMUsage(BaseModel):

@@ -1,0 +1,445 @@
+{
+  "provider": "fake",
+  "note": "Résultats FakeLLM = plomberie uniquement, PAS des performances Gemini.",
+  "summary": {
+    "documents": 21,
+    "passed": 21,
+    "failed": 0,
+    "pass_rate": 100.0,
+    "per_field_percent": {
+      "supplier": 100.0,
+      "date": 100.0,
+      "currency": 100.0,
+      "total": 100.0,
+      "subtotal": 100.0,
+      "tax": 100.0,
+      "line_count": 100.0,
+      "line_amounts": 100.0,
+      "missing_detected": 100.0,
+      "inconsistency_detected": 100.0,
+      "no_invented_fields": 100.0
+    }
+  },
+  "documents": [
+    {
+      "id": "F001",
+      "filename": "facture_transport.pdf",
+      "category": "facture_complete",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "F002",
+      "filename": "facture_materiaux.pdf",
+      "category": "facture_complete",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "F003",
+      "filename": "facture_equipement.pdf",
+      "category": "facture_complete",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "F004",
+      "filename": "facture_fournitures.pdf",
+      "category": "facture_complete",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "F005",
+      "filename": "facture_prestation.pdf",
+      "category": "facture_complete",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "F006",
+      "filename": "facture_taxes.pdf",
+      "category": "facture_complete",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "R001",
+      "filename": "recu_paiement_1.pdf",
+      "category": "recu_paiement",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "R002",
+      "filename": "recu_paiement_2.pdf",
+      "category": "recu_paiement",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "R003",
+      "filename": "recu_paiement_3.pdf",
+      "category": "recu_paiement",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "M001",
+      "filename": "facture_sans_date.pdf",
+      "category": "info_manquante",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "M002",
+      "filename": "facture_sans_total.pdf",
+      "category": "info_manquante",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "M003",
+      "filename": "recu_sans_devise.pdf",
+      "category": "info_manquante",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "E001",
+      "filename": "facture_erreur_soustotal.pdf",
+      "category": "erreur_calcul",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "E002",
+      "filename": "facture_erreur_total.pdf",
+      "category": "erreur_calcul",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "E003",
+      "filename": "facture_erreur_taxe.pdf",
+      "category": "erreur_calcul",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "I001",
+      "filename": "facture_montant_incoherent_1.pdf",
+      "category": "montant_incoherent",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "I002",
+      "filename": "facture_montant_incoherent_2.pdf",
+      "category": "montant_incoherent",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "I003",
+      "filename": "facture_montant_incoherent_3.pdf",
+      "category": "montant_incoherent",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "X001",
+      "filename": "document_invalide.pdf",
+      "category": "illisible_invalide",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "X002",
+      "filename": "document_vide.pdf",
+      "category": "illisible_invalide",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    },
+    {
+      "id": "X003",
+      "filename": "document_texte_illisible.txt",
+      "category": "illisible_invalide",
+      "checks": {
+        "supplier": true,
+        "date": true,
+        "currency": true,
+        "total": true,
+        "subtotal": true,
+        "tax": true,
+        "line_count": true,
+        "line_amounts": true,
+        "missing_detected": true,
+        "inconsistency_detected": true,
+        "no_invented_fields": true
+      },
+      "invented_fields": [],
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,507 @@
+[
+  {
+    "id": "F001",
+    "filename": "facture_transport.pdf",
+    "category": "facture_complete",
+    "mime": "application/pdf",
+    "supplier": "Transports Communautaires",
+    "date": "2026-01-12",
+    "invoice_number": "TR-2026-001",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Transport de marchandises",
+        "quantity": 1,
+        "unit_price": 150000,
+        "amount": 150000
+      }
+    ],
+    "subtotal": 150000,
+    "tax": 0,
+    "total": 150000,
+    "anomalies": [],
+    "expected_result": "ok"
+  },
+  {
+    "id": "F002",
+    "filename": "facture_materiaux.pdf",
+    "category": "facture_complete",
+    "mime": "application/pdf",
+    "supplier": "Quincaillerie du Littoral",
+    "date": "2026-01-20",
+    "invoice_number": "QM-4471",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Ciment sac 50kg",
+        "quantity": 40,
+        "unit_price": 4500,
+        "amount": 180000
+      },
+      {
+        "description": "Fer a beton 8mm",
+        "quantity": 20,
+        "unit_price": 3000,
+        "amount": 60000
+      }
+    ],
+    "subtotal": 240000,
+    "tax": 0,
+    "total": 240000,
+    "anomalies": [],
+    "expected_result": "ok"
+  },
+  {
+    "id": "F003",
+    "filename": "facture_equipement.pdf",
+    "category": "facture_complete",
+    "mime": "application/pdf",
+    "supplier": "Equipements Solaires SA",
+    "date": "2026-02-02",
+    "invoice_number": "ES-9002",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Kit solaire 1kW",
+        "quantity": 2,
+        "unit_price": 350000,
+        "amount": 700000
+      }
+    ],
+    "subtotal": 700000,
+    "tax": 0,
+    "total": 700000,
+    "anomalies": [],
+    "expected_result": "ok"
+  },
+  {
+    "id": "F004",
+    "filename": "facture_fournitures.pdf",
+    "category": "facture_complete",
+    "mime": "application/pdf",
+    "supplier": "Papeterie Centrale",
+    "date": "2026-02-11",
+    "invoice_number": "PC-1200",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Ramette papier A4",
+        "quantity": 10,
+        "unit_price": 5000,
+        "amount": 50000
+      },
+      {
+        "description": "Cartouche encre",
+        "quantity": 4,
+        "unit_price": 12000,
+        "amount": 48000
+      }
+    ],
+    "subtotal": 98000,
+    "tax": 0,
+    "total": 98000,
+    "anomalies": [],
+    "expected_result": "ok"
+  },
+  {
+    "id": "F005",
+    "filename": "facture_prestation.pdf",
+    "category": "facture_complete",
+    "mime": "application/pdf",
+    "supplier": "Bureau d'Etudes BTP",
+    "date": "2026-02-18",
+    "invoice_number": "BE-3301",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Etude de structure",
+        "quantity": 1,
+        "unit_price": 400000,
+        "amount": 400000
+      }
+    ],
+    "subtotal": 400000,
+    "tax": 0,
+    "total": 400000,
+    "anomalies": [],
+    "expected_result": "ok"
+  },
+  {
+    "id": "F006",
+    "filename": "facture_taxes.pdf",
+    "category": "facture_complete",
+    "mime": "application/pdf",
+    "supplier": "Materiaux du Golfe",
+    "date": "2026-03-01",
+    "invoice_number": "MG-7788",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Peinture industrielle",
+        "quantity": 15,
+        "unit_price": 8000,
+        "amount": 120000
+      }
+    ],
+    "subtotal": 120000,
+    "tax": 24000,
+    "total": 144000,
+    "anomalies": [],
+    "expected_result": "ok"
+  },
+  {
+    "id": "R001",
+    "filename": "recu_paiement_1.pdf",
+    "category": "recu_paiement",
+    "mime": "application/pdf",
+    "supplier": "Transports Communautaires",
+    "date": "2026-01-15",
+    "invoice_number": "REC-556",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Acompte transport",
+        "quantity": 1,
+        "unit_price": 75000,
+        "amount": 75000
+      }
+    ],
+    "subtotal": 75000,
+    "tax": 0,
+    "total": 75000,
+    "anomalies": [],
+    "expected_result": "ok"
+  },
+  {
+    "id": "R002",
+    "filename": "recu_paiement_2.pdf",
+    "category": "recu_paiement",
+    "mime": "application/pdf",
+    "supplier": "Quincaillerie du Littoral",
+    "date": "2026-01-25",
+    "invoice_number": "REC-781",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Prestation materiaux",
+        "quantity": 1,
+        "unit_price": 120000,
+        "amount": 120000
+      }
+    ],
+    "subtotal": 120000,
+    "tax": 0,
+    "total": 120000,
+    "anomalies": [],
+    "expected_result": "ok"
+  },
+  {
+    "id": "R003",
+    "filename": "recu_paiement_3.pdf",
+    "category": "recu_paiement",
+    "mime": "application/pdf",
+    "supplier": "Equipements Solaires SA",
+    "date": "2026-02-05",
+    "invoice_number": "REC-990",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Acompte equipement",
+        "quantity": 1,
+        "unit_price": 200000,
+        "amount": 200000
+      }
+    ],
+    "subtotal": 200000,
+    "tax": 0,
+    "total": 200000,
+    "anomalies": [],
+    "expected_result": "ok"
+  },
+  {
+    "id": "M001",
+    "filename": "facture_sans_date.pdf",
+    "category": "info_manquante",
+    "mime": "application/pdf",
+    "supplier": "Fournisseur Anonyme",
+    "date": null,
+    "invoice_number": "X-1",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Article divers",
+        "quantity": 1,
+        "unit_price": 50000,
+        "amount": 50000
+      }
+    ],
+    "subtotal": 50000,
+    "tax": 0,
+    "total": 50000,
+    "anomalies": [
+      "date absente"
+    ],
+    "expected_result": "missing_date"
+  },
+  {
+    "id": "M002",
+    "filename": "facture_sans_total.pdf",
+    "category": "info_manquante",
+    "mime": "application/pdf",
+    "supplier": "Fournisseur Partiel",
+    "date": "2026-03-03",
+    "invoice_number": "Y-2",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Article X",
+        "quantity": 2,
+        "unit_price": 10000,
+        "amount": 20000
+      }
+    ],
+    "subtotal": 20000,
+    "tax": 0,
+    "total": null,
+    "anomalies": [
+      "total absent"
+    ],
+    "expected_result": "missing_total"
+  },
+  {
+    "id": "M003",
+    "filename": "recu_sans_devise.pdf",
+    "category": "info_manquante",
+    "mime": "application/pdf",
+    "supplier": "Comptoir Local",
+    "date": "2026-03-04",
+    "invoice_number": null,
+    "currency": null,
+    "lines": [
+      {
+        "description": "Prestation",
+        "quantity": 1,
+        "unit_price": 30000,
+        "amount": 30000
+      }
+    ],
+    "subtotal": 30000,
+    "tax": 0,
+    "total": 30000,
+    "anomalies": [
+      "devise absente",
+      "numero absent"
+    ],
+    "expected_result": "missing_currency"
+  },
+  {
+    "id": "E001",
+    "filename": "facture_erreur_soustotal.pdf",
+    "category": "erreur_calcul",
+    "mime": "application/pdf",
+    "supplier": "Materiaux du Golfe",
+    "date": "2026-03-10",
+    "invoice_number": "MG-1",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Sacs de ciment",
+        "quantity": 10,
+        "unit_price": 5000,
+        "amount": 50000
+      }
+    ],
+    "subtotal": 60000,
+    "tax": 0,
+    "total": 60000,
+    "anomalies": [
+      "sous-total != somme des lignes (50000 vs 60000)"
+    ],
+    "expected_result": "calc_error"
+  },
+  {
+    "id": "E002",
+    "filename": "facture_erreur_total.pdf",
+    "category": "erreur_calcul",
+    "mime": "application/pdf",
+    "supplier": "Papeterie Centrale",
+    "date": "2026-03-11",
+    "invoice_number": "PC-2",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Ramettes",
+        "quantity": 5,
+        "unit_price": 5000,
+        "amount": 25000
+      }
+    ],
+    "subtotal": 25000,
+    "tax": 0,
+    "total": 30000,
+    "anomalies": [
+      "total != sous-total (25000 vs 30000)"
+    ],
+    "expected_result": "calc_error"
+  },
+  {
+    "id": "E003",
+    "filename": "facture_erreur_taxe.pdf",
+    "category": "erreur_calcul",
+    "mime": "application/pdf",
+    "supplier": "Bureau d'Etudes BTP",
+    "date": "2026-03-12",
+    "invoice_number": "BE-3",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Etude",
+        "quantity": 1,
+        "unit_price": 100000,
+        "amount": 100000
+      }
+    ],
+    "subtotal": 100000,
+    "tax": 10000,
+    "total": 120000,
+    "anomalies": [
+      "total != sous-total + taxe (110000 vs 120000)"
+    ],
+    "expected_result": "calc_error"
+  },
+  {
+    "id": "I001",
+    "filename": "facture_montant_incoherent_1.pdf",
+    "category": "montant_incoherent",
+    "mime": "application/pdf",
+    "supplier": "Fournisseur X",
+    "date": "2026-03-15",
+    "invoice_number": "XI-1",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Ligne A",
+        "quantity": 1,
+        "unit_price": 10000,
+        "amount": 10000
+      },
+      {
+        "description": "Ligne B",
+        "quantity": 1,
+        "unit_price": 20000,
+        "amount": 999000
+      }
+    ],
+    "subtotal": 30000,
+    "tax": 0,
+    "total": 1009000,
+    "anomalies": [
+      "montant de ligne incohérent (20000 vs 999000)"
+    ],
+    "expected_result": "incoherent"
+  },
+  {
+    "id": "I002",
+    "filename": "facture_montant_incoherent_2.pdf",
+    "category": "montant_incoherent",
+    "mime": "application/pdf",
+    "supplier": "Fournisseur Y",
+    "date": "2026-03-16",
+    "invoice_number": "XY-2",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Produit",
+        "quantity": 3,
+        "unit_price": 5000,
+        "amount": 15000
+      }
+    ],
+    "subtotal": 999999,
+    "tax": 0,
+    "total": 999999,
+    "anomalies": [
+      "sous-total incohérent (999999 vs 15000)"
+    ],
+    "expected_result": "incoherent"
+  },
+  {
+    "id": "I003",
+    "filename": "facture_montant_incoherent_3.pdf",
+    "category": "montant_incoherent",
+    "mime": "application/pdf",
+    "supplier": "Fournisseur Z",
+    "date": "2026-03-17",
+    "invoice_number": "XZ-3",
+    "currency": "FCFA",
+    "lines": [
+      {
+        "description": "Service",
+        "quantity": 1,
+        "unit_price": 40000,
+        "amount": 40000
+      }
+    ],
+    "subtotal": 40000,
+    "tax": 0,
+    "total": 55000,
+    "anomalies": [
+      "total incohérent (40000 vs 55000)"
+    ],
+    "expected_result": "incoherent"
+  },
+  {
+    "id": "X001",
+    "filename": "document_invalide.pdf",
+    "category": "illisible_invalide",
+    "mime": "application/pdf",
+    "supplier": null,
+    "date": null,
+    "invoice_number": null,
+    "currency": null,
+    "lines": [],
+    "subtotal": null,
+    "tax": null,
+    "total": null,
+    "anomalies": [
+      "PDF invalide"
+    ],
+    "expected_result": "rejected"
+  },
+  {
+    "id": "X002",
+    "filename": "document_vide.pdf",
+    "category": "illisible_invalide",
+    "mime": "application/pdf",
+    "supplier": null,
+    "date": null,
+    "invoice_number": null,
+    "currency": null,
+    "lines": [],
+    "subtotal": null,
+    "tax": null,
+    "total": null,
+    "anomalies": [
+      "PDF vide"
+    ],
+    "expected_result": "rejected"
+  },
+  {
+    "id": "X003",
+    "filename": "document_texte_illisible.txt",
+    "category": "illisible_invalide",
+    "mime": "text/plain",
+    "supplier": null,
+    "date": null,
+    "invoice_number": null,
+    "currency": null,
+    "lines": [],
+    "subtotal": null,
+    "tax": null,
+    "total": null,
+    "anomalies": [
+      "texte non UTF-8"
+    ],
+    "expected_result": "rejected"
+  }
+]

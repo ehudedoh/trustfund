@@ -1,0 +1,10 @@
+{"record_id":"i7","agent":"intent","is_synthetic":true,"source_id":"s7","split":"train","inputs":{"message":"Quel est le budget du projet ?","attachments":[]},"label":"financial","pii_checked":true}
+{"record_id":"i3","agent":"intent","is_synthetic":true,"source_id":"s3","split":"train","inputs":{"message":"Analyse cette facture s'il te plaît","attachments":[{"type":"document"}]},"label":"document","pii_checked":true}
+{"record_id":"i2","agent":"intent","is_synthetic":true,"source_id":"s2","split":"train","inputs":{"message":"Explique-moi le rôle du financeur.","attachments":[]},"label":"conversational","pii_checked":true}
+{"record_id":"i8","agent":"intent","is_synthetic":true,"source_id":"s8","split":"train","inputs":{"message":"Vérifie les dépenses de ce dossier","attachments":[]},"label":"financial","pii_checked":true}
+{"record_id":"i5","agent":"intent","is_synthetic":true,"source_id":"s5","split":"train","inputs":{"message":"Analyse cette photo du chantier","attachments":[{"type":"image"}]},"label":"vision","pii_checked":true}
+{"record_id":"i6","agent":"intent","is_synthetic":true,"source_id":"s6","split":"train","inputs":{"message":"Examine cette image de livraison","attachments":[{"type":"image"}]},"label":"vision","pii_checked":true}
+{"record_id":"i9","agent":"intent","is_synthetic":true,"source_id":"s9","split":"train","inputs":{"message":"Y a-t-il des anomalies sur ce dossier ?","attachments":[]},"label":"antifraud","pii_checked":true}
+{"record_id":"i4","agent":"intent","is_synthetic":true,"source_id":"s4","split":"val","inputs":{"message":"Vérifie ce reçu de paiement","attachments":[{"type":"document"}]},"label":"document","pii_checked":true}
+{"record_id":"i1","agent":"intent","is_synthetic":true,"source_id":"s1","split":"val","inputs":{"message":"Comment fonctionne une tranche sur TrustFund ?","attachments":[]},"label":"conversational","pii_checked":true}
+{"record_id":"i10","agent":"intent","is_synthetic":true,"source_id":"s10","split":"test","inputs":{"message":"Signale toute anomalie détectée","attachments":[]},"label":"antifraud","pii_checked":true}

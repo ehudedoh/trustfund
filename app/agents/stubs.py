@@ -25,13 +25,6 @@ class DisabledAgent(BaseAgent):
         )
 
 
-def document_agent() -> DisabledAgent:
-    return DisabledAgent(
-        "document",
-        "Plus tard : lire les justificatifs et les reçus déposés dans l'application.",
-    )
-
-
 def vision_agent() -> DisabledAgent:
     return DisabledAgent(
         "vision",

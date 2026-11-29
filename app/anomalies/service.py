@@ -35,6 +35,9 @@ def context_from_mapping(data: dict, settings: Settings, data_source: str) -> Ru
         amount_tolerance=settings.amount_tolerance,
         confidence_threshold=settings.confidence_threshold,
         chain_skip_reason=data.get("chain_skip_reason"),
+        document_inconsistencies=data.get("document_inconsistencies"),
+        document_duplicate_of=data.get("document_duplicate_of"),
+        budget_variance=_decimal(data.get("budget_variance")),
     )
 
 
