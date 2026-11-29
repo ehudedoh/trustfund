@@ -6,6 +6,7 @@ from app.agents.base import BaseAgent
 from app.core.errors import LLMError
 from app.llm.base import LLMMessage, LLMProvider, LLMRequest, ToolSpec
 from app.prompts.builder import build_system_prompt
+from app.rag.service import get_knowledge
 from app.schemas.agents import AgentRequest, AgentResult
 from app.tools.builtin import ToolContext, build_registry
 
@@ -34,6 +35,9 @@ class ConversationalAgent(BaseAgent):
         registry = build_registry(ctx)
         specs = [ToolSpec.model_validate(item) for item in registry.specs_for(request.role)]
         system = build_system_prompt(request.role, request.locale, settings.demo_mode)
+        grounding = await get_knowledge().ground(request.message, settings)
+        if grounding.prompt_block:
+            system += "\n\n" + grounding.prompt_block
         if request.attachments:
             system += (
                 "\n\nUne pièce jointe est présente. Tu ne la vois pas. "
@@ -59,6 +63,8 @@ class ConversationalAgent(BaseAgent):
                     tool_results=tool_results,
                     model=model,
                     usage=usage,
+                    sources=grounding.sources(),
+                    notices=grounding.notice_codes(),
                 )
             messages.append(
                 LLMMessage(role="assistant", content=response.text, tool_calls=response.tool_calls)
@@ -99,6 +105,8 @@ class ConversationalAgent(BaseAgent):
             requires_human_review=True,
             model=model,
             usage=usage,
+            sources=grounding.sources(),
+            notices=grounding.notice_codes(),
         )
 
 

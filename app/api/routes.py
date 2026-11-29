@@ -8,8 +8,21 @@ from app.api.deps import require_identity, require_internal_key, services_of
 from app.core.identity import Identity
 from app.core.errors import LLMError
 from app.events.handler import handle_event
+from app.rag.service import get_knowledge
+from app.rag.trace import record_answer
 from app.schemas.agents import AgentRequest
-from app.schemas.api import ChatIn, ChatOut, DecisionIn, DecisionOut, EventIn, EventOut, HealthOut, UsageOut
+from app.schemas.api import (
+    ChatIn,
+    ChatOut,
+    DecisionIn,
+    DecisionOut,
+    EventIn,
+    EventOut,
+    HealthOut,
+    KnowledgeOut,
+    SourceOut,
+    UsageOut,
+)
 from app.schemas.roles import PRIVILEGED
 from app.solana.reader import signature_is_valid
 
@@ -23,11 +36,13 @@ def health(request: Request) -> HealthOut:
         {"name": "orchestrator", "description": services.orchestrator.description, "active": True},
         *services.orchestrator.registry.statuses(),
     ]
+    knowledge = _knowledge_status()
     return HealthOut(
         status="ok",
         demo_mode=services.settings.demo_mode,
         model=services.settings.talk_ia_model_name,
         agents=agents,
+        knowledge=knowledge,
     )
 
 
@@ -64,6 +79,27 @@ async def chat(body: ChatIn, request: Request, identity: Identity = Depends(requ
     if body.project_id:
         services.memory.remember(identity.user_id, "project_id", body.project_id)
     usage = UsageOut.model_validate(result.usage) if result.usage else None
+    sources = [SourceOut.model_validate(item) for item in result.sources]
+    record_answer(
+        services.settings.answer_journal_path,
+        {
+            "request_id": agent_request.request_id,
+            "role": identity.role,
+            "project_id": body.project_id,
+            "question": body.message,
+            "reply": result.reply,
+            "agent": result.agent_name,
+            "tools": result.tools_used,
+            "sources": [item.model_dump() for item in sources],
+            "notices": result.notices,
+        },
+        [
+            services.settings.gemini_api_key,
+            services.settings.internal_api_key,
+            services.settings.backend_api_key,
+            services.settings.identity_signing_secret,
+        ],
+    )
     return ChatOut(
         session_id=session.session_id,
         reply=result.reply,
@@ -74,6 +110,20 @@ async def chat(body: ChatIn, request: Request, identity: Identity = Depends(requ
         requires_human_review=result.requires_human_review,
         is_demo=services.settings.demo_mode,
         request_id=agent_request.request_id,
+        sources=sources,
+        notices=result.notices,
+    )
+
+
+def _knowledge_status() -> KnowledgeOut | None:
+    try:
+        base = get_knowledge()
+    except Exception:
+        return None
+    return KnowledgeOut(
+        documents=len({item.filename for item in base.passages}),
+        passages=len(base.passages),
+        embeddings=base.embeddings,
     )
 
 

@@ -44,6 +44,32 @@ class UsageOut(BaseModel):
     output_tokens: int | None = None
 
 
+class SourceOut(BaseModel):
+    """Provenance d'un passage. Le texte du document n'est pas renvoyé en entier."""
+
+    document: str
+    filename: str = ""
+    section: str = ""
+    page: int | None = None
+    source_type: str = ""
+    version: str = ""
+    score: float = 0
+    collection: str = ""
+    article: str = ""
+    jurisdiction: str = ""
+    instrument: str = ""
+    instrument_number: str = ""
+    status: str = ""
+    authority: str = ""
+    country: str = ""
+    chapter: str = ""
+    adopted_on: str = ""
+    published_on: str = ""
+    effective_on: str = ""
+    amending_reference: str = ""
+    source: str = ""
+
+
 class ChatOut(BaseModel):
     model_config = ConfigDict(protected_namespaces=())
 
@@ -56,12 +82,20 @@ class ChatOut(BaseModel):
     requires_human_review: bool
     is_demo: bool
     request_id: str
+    sources: list[SourceOut] = Field(default_factory=list)
+    notices: list[str] = Field(default_factory=list)
 
 
 class AgentStatus(BaseModel):
     name: str
     description: str
     active: bool
+
+
+class KnowledgeOut(BaseModel):
+    documents: int
+    passages: int
+    embeddings: str
 
 
 class HealthOut(BaseModel):
@@ -71,6 +105,7 @@ class HealthOut(BaseModel):
     demo_mode: bool
     model: str
     agents: list[AgentStatus]
+    knowledge: KnowledgeOut | None = None
 
 
 class DecisionIn(BaseModel):

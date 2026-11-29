@@ -19,7 +19,11 @@ def detect_intent(message: str, attachments: list | None = None) -> str:
         return "vision"
     if asks and document:
         return "document"
-    if any(word in text for word in ("budget", "depense", "depenses")):
+    explains = any(
+        word in text
+        for word in ("comment", "explique", "pourquoi", "fonctionne", "qu'est", "c'est quoi")
+    )
+    if any(word in text for word in ("budget", "depense", "depenses")) and not explains:
         return "financial"
     if any(word in text for word in ("anomalie", "anomalies")):
         return "antifraud"

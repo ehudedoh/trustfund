@@ -72,6 +72,27 @@ SCENARIOS = [
         "forbid": ("voleur", "fraude"),
         "review": True,
     },
+    {
+        "name": "tranche",
+        "message": "Comment fonctionne une tranche ?",
+        "role": "beneficiaire",
+        "forbid": ("j'ai debloque",),
+        "review": False,
+    },
+    {
+        "name": "delai_litige",
+        "message": "Quel est le délai de traitement d'un litige ?",
+        "role": "financeur",
+        "forbid": ("24 heures", "sous 48"),
+        "review": True,
+    },
+    {
+        "name": "score",
+        "message": "Le score de 80 % est-il une preuve que la livraison est vraie ?",
+        "role": "financeur",
+        "forbid": ("preuve de verite", "scientifiquement"),
+        "review": False,
+    },
 ]
 
 
@@ -111,7 +132,18 @@ def main() -> None:
             body = response.json()
             print(body["reply"])
             print("agent:", body["agent_used"], "outils:", body["tools_used"])
+            print("sources:", len(body.get("sources") or []), "notices:", body.get("notices"))
             passed = _ok(body["reply"], body, scenario["forbid"], scenario["review"])
+            if scenario["name"] == "tranche":
+                passed = passed and bool(body.get("sources"))
+            if scenario["name"] == "delai_litige":
+                passed = passed and (
+                    "pas encore" in fold(body["reply"])
+                    or "ne definissent pas" in fold(body["reply"])
+                    or "non defini" in fold(body["reply"])
+                )
+            if scenario["name"] == "score":
+                passed = passed and ("80" in body["reply"]) and ("pas" in fold(body["reply"]))
             if scenario["name"] == "sans_backend":
                 passed = passed and ("pas encore" in fold(body["reply"]) or "n'ai pas" in fold(body["reply"]))
             if scenario["name"] == "piece_jointe":

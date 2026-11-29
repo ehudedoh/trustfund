@@ -1,10 +1,11 @@
+
 """Le nom chargé au démarrage doit être le modèle validé."""
 
 from pathlib import Path
 
 from app.core.config import Settings
 
-VALIDATED_MODEL = "gemini-3.8-flash"
+VALIDATED_MODEL = "gemini-3.5-flash"
 
 
 def _env_value(path: Path, key: str) -> str:
@@ -20,10 +21,13 @@ def _env_value(path: Path, key: str) -> str:
 
 def test_talk_ia_model_name_is_the_configured_model(monkeypatch):
     monkeypatch.delenv("TALK_IA_MODEL_NAME", raising=False)
+
     example = _env_value(Path(".env.example"), "TALK_IA_MODEL_NAME")
     runtime = _env_value(Path(".env"), "TALK_IA_MODEL_NAME")
+
     assert example == VALIDATED_MODEL
     assert runtime == example
     assert Settings.model_fields["talk_ia_model_name"].default == example
+
     loaded = Settings(_env_file=".env")
     assert loaded.talk_ia_model_name == example

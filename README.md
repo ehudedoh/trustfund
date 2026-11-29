@@ -77,11 +77,45 @@ Orchestrateur Talk ia
         |
 Agent conversationnel (boucle d'outils)    Agent antifraude (règles R01 à R07)
         |
+Recherche documentaire (guide, cahier, cas d'usage) + outils
+        |
 Outils : backend (not_connected) | SolanaReader (lecture) | journal d'anomalies
         |
 Canaux préparés : voix, email, SMS (non implémentés)
 Agents préparés : document, vision, financier (désactivés)
 ```
+
+## Documents et recherche
+
+Lia lit trois sources, sans les traiter comme des ordres :
+
+- `Guide_complet_TrustFund_pour_Lia.pdf` — consolidation. Une recommandation du guide n'est pas une décision d'équipe.
+- `Cahier_des_charges_tracabilite_fonds.pdf` — exigences de la version de travail.
+- `TrustFund_Cas_d_usage.docx` — scénario de hackathon. Les mentions « à confirmer » et « analyse » restent ouvertes.
+
+La recherche par défaut est lexicale et cite le document, la section et la page. Un fichier déposé dans `knowledge_sources/` (`.pdf`, `.docx`, `.md`, `.txt`, `.html`) est pris en compte au redémarrage, sans modifier le code. `scripts/build_knowledge_index.py` ajoute des embeddings Gemini dans `data/knowledge_vectors.json` quand la clé est présente. Sans ce fichier, Lia répond quand même. Si les textes n'ont pas changé, le script ne rappelle pas Gemini.
+
+Trois collections restent séparées. Les documents TrustFund sont la collection métier. `knowledge_sources/legal/` est la collection juridique, sous-dossiers compris. `knowledge_sources/solana_technical/` est la documentation technique Solana : elle n'est ni une règle TrustFund ni un texte de loi.
+
+Un PDF juridique ou technique n'est indexé que si le texte extrait est lisible. Un scan sans OCR, ou un texte illisible, est ignoré par la recherche et signalé comme non exploitable. Les originaux ne sont pas supprimés. L'OCR français demande Tesseract avec la langue `fra`, et le module `pymupdf` pour rendre les pages. Sans ces deux éléments, un scan reste hors de l'index.
+
+À côté de chaque texte juridique, un `nom.meta.json` peut indiquer le titre, le numéro, la juridiction (`Togo`, `UMOA`, `UEMOA`, `OHADA` ou une autre), l'autorité, les dates, l'article, le chapitre, le statut, le texte modificatif et la source. Un champ vide n'est pas repris. Lia ne le devine pas. Le modèle de clés vides est `knowledge_sources/legal/EXEMPLE.meta.json`.
+
+Ingestion, au redémarrage du serveur :
+
+```powershell
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Mise à jour des embeddings, seulement pour les passages nouveaux ou modifiés :
+
+```powershell
+.\.venv\Scripts\python.exe scripts\build_knowledge_index.py
+```
+
+Les questions de règle renvoient `sources` et `notices` (`contradiction:…`, `undefined:…`). Le journal `data/answers.jsonl` garde la question, la réponse et ces sources. Il ne garde pas l'identifiant utilisateur.
+
+Quand les documents divergent, Lia doit le dire. Exemples déjà repérés : formule du score de 80 %, gel d'un litige, destinataire du paiement, et signature d'une attestation par Lia. Cet assistant ne signe pas, ne calcule pas le score et ne libère pas de fonds.
 
 ## Agents
 

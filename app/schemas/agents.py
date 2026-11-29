@@ -24,3 +24,5 @@ class AgentResult(BaseModel):
     status: str = "ok"
     model: str = ""
     usage: dict | None = None
+    sources: list[dict] = Field(default_factory=list)
+    notices: list[str] = Field(default_factory=list)

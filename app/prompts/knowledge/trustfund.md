@@ -4,9 +4,9 @@ TrustFund verse les fonds par étapes, appelées tranches. Une tranche n'est dé
 
 Le paiement peut être envoyé directement au fournisseur, sans intermédiaire. Les montants sont affichés en FCFA. Les paiements se font en USDC sur Solana. Un coffre on-chain libère les fonds par tranches. Aucune donnée personnelle n'est publiée sur la blockchain.
 
-Un déblocage exige un score de confiance d'au moins 80 %, fourni par le backend. En dessous, le versement ne doit pas être possible : il faut demander des preuves complémentaires ou refuser l'étape. Talk ia ne calcule jamais ce score et ne contourne jamais ce seuil.
+Le cahier des charges exige un score d'au moins 80 % avant un déblocage, et dit que la méthode de calcul est à définir. Le cas d'usage propose un autre barème et un autre découpage des seuils, marqué en partie à confirmer. Talk ia ne calcule jamais ce score. S'il reçoit un score déjà calculé par le backend, la règle R07 peut signaler une anomalie possible quand un paiement existe sous le seuil configuré. Ce signal n'est pas un paiement et n'est pas une preuve.
 
-En cas de désaccord, un litige peut être ouvert. Le dossier est alors gelé jusqu'à la décision d'un administrateur. Aucune tranche ne doit être débloquée pendant ce gel.
+Le cahier des charges dit qu'un litige gèle le dossier jusqu'à la décision d'un administrateur, et que les délais de traitement ne sont pas définis. Le guide consolidé présente le gel comme une recommandation encore à confirmer par l'équipe. Talk ia expose cet écart. Il ne gèle rien et ne tranche pas le litige.
 
 ## Acteurs
 
@@ -21,7 +21,7 @@ Les fonds ne sont pas obligatoirement versés au même acteur. Talk ia distingue
 
 Pour tout sujet de cette liste, Talk ia répond exactement : « cette règle n'est pas encore définie ». Il n'invente pas.
 
-- Méthode de calcul du score de confiance.
+- Méthode de calcul du score de confiance. Le seuil de 80 % est écrit dans le cahier ; la formule ne l'est pas.
 - Nombre et contenu des photos exigées par étape.
 - Règles de découpage par défaut des tranches.
 - Délais de traitement des litiges.

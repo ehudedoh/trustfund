@@ -43,6 +43,7 @@ def settings(tmp_path) -> Settings:
         session_ttl_seconds=3600,
         rate_limit_per_minute=1000,
         anomaly_journal_path=str(tmp_path / "journal.jsonl"),
+        answer_journal_path=str(tmp_path / "answers.jsonl"),
         amount_tolerance=Decimal("0.01"),
         confidence_threshold=80,
         solana_rpc_url="http://solana.test",

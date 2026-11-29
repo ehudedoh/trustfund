@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     )
 
     gemini_api_key: str = ""
-    talk_ia_model_name: str = "gemini-3.8-flash"
+    talk_ia_model_name: str = "gemini-3.5-flash"
     internal_api_key: str = ""
     identity_signing_secret: str = ""
     identity_signing_secret_previous: str = ""
@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     demo_mode: bool = False
     amount_tolerance: Decimal = Decimal("0.01")
     anomaly_journal_path: str = "data/anomalies.jsonl"
+    answer_journal_path: str = "data/answers.jsonl"
+    knowledge_embed_model: str = "gemini-embedding-001"
     confidence_threshold: float = Field(default=80, ge=0, le=100)
 
 
